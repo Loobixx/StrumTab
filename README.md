@@ -10,6 +10,23 @@ Application web **100 % statique (sans base locale, prête pour GitHub Pages)** 
 - **iTunes Search API** (`itunes.apple.com` + audio direct `audio-ssl.itunes.apple.com`) — pochettes, genres, extraits 30 s et mesure réelle du BPM
 - **Tonal.js (`tonal@6`)** via `esm.sh` — détection harmonique 24 tonalités, degrés romains & conseil capodastre
 
+## Activer la base de données Cloud (Firebase Auth + Firestore)
+1. Créez un projet gratuit sur [Firebase Console](https://console.firebase.google.com/).
+2. Ajoutez une application Web (`</>`) et copiez votre `firebaseConfig` dans `firebase-config.js`.
+3. Dans **Authentication → Sign-in method**, activez **E-mail / Mot de passe**.
+4. Dans **Firestore Database**, créez la base et appliquez ces règles de sécurité :
+   ```js
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /users/{userId} {
+         allow read, write: if request.auth != null && request.auth.uid == userId;
+       }
+     }
+   }
+   ```
+5. Poussez sur `main` : vos comptes et favoris seront synchronisés sur tous vos appareils !
+
 ## Déployer sur GitHub Pages (aucune base locale)
 1. Créez un dépôt sur GitHub et poussez ce dossier sur la branche `main` :
    ```bash

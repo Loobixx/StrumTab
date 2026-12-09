@@ -30,7 +30,7 @@ jobs:
       - name: Prepare static site files
         run: |
           mkdir -p _site
-          cp index.html styles.css app.js api.js auth.js audio.js chords.js home.js strumming.js theory-client.js .nojekyll _site/
+          cp index.html styles.css app.js api.js auth.js audio.js chords.js home.js strumming.js theory-client.js firebase-config.js .nojekyll _site/
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

@@ -445,7 +445,14 @@ function switchTab(tabName) {
     panel.classList.toggle('active', panel.id === `panel-${tabName}`);
   });
   if (tabName === 'home') renderHomePage();
-  if (tabName === 'chords') renderChordDictionary();
+  if (tabName === 'songs') {
+    ensureBackgroundApisLoaded();
+    if (!state.currentSong) selectSong(STARTER_CLASSICS[0]);
+  }
+  if (tabName === 'chords') {
+    ensureBackgroundApisLoaded().then(() => renderChordDictionary());
+    renderChordDictionary();
+  }
   if (tabName === 'favorites') renderFavorites();
   if (tabName === 'strumming') renderLabSandbox();
 }
@@ -1856,6 +1863,34 @@ function bindEvents() {
   });
 }
 
+let backgroundApisPromise = null;
+function ensureBackgroundApisLoaded() {
+  if (backgroundApisPromise) return backgroundApisPromise;
+  setApiStatus('loading', 'Connexion aux API...');
+  backgroundApisPromise = Promise.all([
+    loadChordsDatabase(),
+    fetchHfBrowseBatch(0, 12).catch(() => []),
+  ]).then(([db, hfBatch]) => {
+    if (db) {
+      if (state.currentSong) renderSongDetails();
+      if (state.activeTab === 'chords') renderChordDictionary();
+    }
+    if (hfBatch && hfBatch.length) {
+      state.apiPool = hfBatch;
+      state.results = [...STARTER_CLASSICS, ...hfBatch];
+      renderResultsList();
+      if (state.activeTab === 'home') renderHomePage();
+      setApiStatus('', '3 API gratuites actives');
+    } else if (db) {
+      setApiStatus('', 'chords-db & iTunes actives');
+    } else {
+      setApiStatus('warn', 'Mode hors-ligne actif');
+    }
+    return { db, hfBatch };
+  });
+  return backgroundApisPromise;
+}
+
 async function init() {
   populatePatternSelect();
   initChordDictionaryControls();
@@ -1863,7 +1898,7 @@ async function init() {
   renderLabSandbox();
   bindEvents();
 
-  // Check active SQLite user session first
+  // Check active session (Firebase or local Web Crypto vault)
   const session = await fetchSession();
   if (session.user) {
     state.user = session.user;
@@ -1876,33 +1911,15 @@ async function init() {
 
   updateAccountUI();
   renderResultsList();
-  selectSong(STARTER_CLASSICS[0]);
   renderHomePage();
+  setApiStatus('', 'API gratuites prêtes');
 
-  setApiStatus('loading', 'Connexion aux API...');
-
-  // Load chords-db CDN + initial live batch from Hugging Face API in parallel
-  const [db, hfBatch] = await Promise.all([
-    loadChordsDatabase(),
-    fetchHfBrowseBatch(0, 12).catch(() => []),
-  ]);
-
-  if (db) {
-    renderSongDetails();
-    renderChordDictionary();
-    renderHomePage();
-  }
-
-  if (hfBatch && hfBatch.length) {
-    state.apiPool = hfBatch;
-    state.results = [...STARTER_CLASSICS, ...hfBatch];
-    renderResultsList();
-    renderHomePage();
-    setApiStatus('', '3 API gratuites actives');
-  } else if (db) {
-    setApiStatus('', 'chords-db & iTunes actives');
+  // Defer external APIs until after initial paint & LCP so first load is ultra-fast (0 blocking)
+  const deferLoad = () => ensureBackgroundApisLoaded();
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(deferLoad, { timeout: 2500 });
   } else {
-    setApiStatus('warn', 'Mode hors-ligne actif');
+    setTimeout(deferLoad, 1800);
   }
 }
 

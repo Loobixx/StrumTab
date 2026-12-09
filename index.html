@@ -18,7 +18,8 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -52,24 +53,24 @@
         </a>
 
         <nav class="main-nav" aria-label="Navigation principale">
-          <button class="nav-btn active" data-tab="home" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <button class="nav-btn active" data-tab="home" type="button" aria-label="Accueil">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             <span>Accueil</span>
           </button>
-          <button class="nav-btn" data-tab="songs" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <button class="nav-btn" data-tab="songs" type="button" aria-label="Morceaux et Tablatures">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <span>Morceaux &amp; Tabs</span>
           </button>
-          <button class="nav-btn" data-tab="strumming" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+          <button class="nav-btn" data-tab="strumming" type="button" aria-label="Strumming Lab">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
             <span>Strumming Lab</span>
           </button>
-          <button class="nav-btn" data-tab="chords" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
+          <button class="nav-btn" data-tab="chords" type="button" aria-label="Dictionnaire d'accords">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
             <span>Accords</span>
           </button>
-          <button class="nav-btn" data-tab="favorites" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+          <button class="nav-btn" data-tab="favorites" type="button" aria-label="Favoris">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
             <span>Favoris</span>
             <span class="badge-count" id="favCount">0</span>
           </button>
@@ -96,8 +97,8 @@
             <div class="user-pill hidden" id="userPill">
               <div class="user-avatar" id="userAvatar">U</div>
               <span class="user-name" id="userNameLabel">Utilisateur</span>
-              <button type="button" class="btn-logout" id="logoutBtn" title="Se déconnecter">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <button type="button" class="btn-logout" id="logoutBtn" title="Se déconnecter" aria-label="Se déconnecter">
+                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               </button>
             </div>
           </div>
@@ -128,14 +129,29 @@
           </div>
 
           <div class="home-dna-panel" id="homeDnaPanel">
-            <!-- Stats populated dynamically from user's favorites -->
+            <div class="dna-stat">
+              <span class="dna-label">Favoris sauvegardés</span>
+              <span class="dna-value">0 morceau</span>
+            </div>
+            <div class="dna-stat">
+              <span class="dna-label">Tempo moyen</span>
+              <span class="dna-value">96 BPM</span>
+            </div>
+            <div class="dna-stat">
+              <span class="dna-label">Tonalité &amp; Capo</span>
+              <span class="dna-value">G · Ouvert</span>
+            </div>
+            <div class="dna-stat">
+              <span class="dna-label">Accords de base</span>
+              <span class="dna-value">G · D · Em · C</span>
+            </div>
           </div>
         </div>
 
         <!-- Home Grid Sections -->
         <div class="home-sections" id="homeSections">
           <!-- Section 1: Continue Playing (User's Favorites) -->
-          <div class="home-block" id="homeFavoritesBlock">
+          <div class="home-block hidden" id="homeFavoritesBlock">
             <div class="home-block-head">
               <div>
                 <h2 id="homeFavHeading">Tes favoris à reprendre</h2>
@@ -261,8 +277,8 @@
                 </div>
               </div>
               <div class="song-actions">
-                <button type="button" class="btn-icon" id="favToggleBtn" title="Ajouter aux favoris">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                <button type="button" class="btn-icon" id="favToggleBtn" title="Ajouter aux favoris" aria-label="Ajouter aux favoris">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                 </button>
               </div>
             </div>

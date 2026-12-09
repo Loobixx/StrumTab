@@ -21,8 +21,7 @@ async function loadTonal() {
   return tonalPromise;
 }
 
-// Preload tonal asynchronously in background
-loadTonal();
+// Lazy-loaded on demand when a song is actually opened (keeps initial page load fast)
 
 const TONICS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const OPEN_FRIENDLY_ROOTS = new Set([
