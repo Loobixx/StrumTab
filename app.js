@@ -326,12 +326,12 @@ function updateAccountUI() {
     els.userNameLabel.textContent = state.user.username;
     els.userAvatar.textContent = state.user.username.slice(0, 1).toUpperCase();
     els.homeAuthCtaBtn.classList.add('hidden');
-    els.favoritesSubtitle.textContent = `Favoris chiffrés & isolés dans le compte de ${state.user.username} (Web Crypto · 100 % compatible GitHub Pages).`;
+    els.favoritesSubtitle.textContent = `Favoris synchronisés dans le cloud (Firebase Firestore) pour ${state.user.username}.`;
   } else {
     els.openAuthModalBtn.classList.remove('hidden');
     els.userPill.classList.add('hidden');
     els.homeAuthCtaBtn.classList.remove('hidden');
-    els.favoritesSubtitle.textContent = 'Mode invité. Crée un compte sécurisé (PBKDF2) pour isoler tes favoris et personnaliser ton accueil.';
+    els.favoritesSubtitle.textContent = 'Mode invité. Connecte-toi pour synchroniser tes favoris et ton accueil sur tous tes appareils (Firebase).';
   }
   updateFavBadge();
   updateFavoriteButton();

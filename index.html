@@ -567,8 +567,8 @@
       <!-- Login Form -->
       <form class="auth-form" id="loginForm">
         <div class="field">
-          <label for="loginIdentifier">E-mail ou nom d'utilisateur</label>
-          <input type="text" id="loginIdentifier" required autocomplete="username" placeholder="alex ou alex@exemple.fr" />
+          <label for="loginIdentifier">Adresse e-mail</label>
+          <input type="email" id="loginIdentifier" required autocomplete="email" placeholder="alex@exemple.fr" />
         </div>
         <div class="field">
           <label for="loginPassword">Mot de passe</label>
@@ -595,7 +595,7 @@
       </form>
 
       <div class="auth-security-note">
-        <span>🛡️ 100 % statique &amp; compatible GitHub Pages (aucune base locale) · Mots de passe hachés via Web Crypto <code>PBKDF2-SHA256</code> (120 000 itérations) + sel unique par compte.</span>
+        <span>🛡️ Comptes sécurisés par <code>Firebase Authentication</code> · Favoris &amp; thème synchronisés sur tous vos appareils via <code>Cloud Firestore</code>.</span>
       </div>
     </div>
   </div>

@@ -1,22 +1,15 @@
 /**
  * Configuration Firebase (Auth + Firestore) pour StrumTab sur GitHub Pages.
- *
- * 1. Créez un projet gratuit sur https://console.firebase.google.com/
- * 2. Ajoutez une application Web (</>) et copiez votre objet `firebaseConfig` ci-dessous.
- * 3. Activez "Authentication > Sign-in method > E-mail/Mot de passe".
- * 4. Créez une base "Firestore Database" (en mode production ou test).
- *
- * Tant que les valeurs restent à "REMPLACER_...", StrumTab utilise automatiquement
- * le coffre local Web Crypto (localStorage) en secours.
  */
 
 export const firebaseConfig = {
-  apiKey: 'REMPLACER_PAR_VOTRE_API_KEY',
-  authDomain: 'REMPLACER_PAR_VOTRE_PROJET.firebaseapp.com',
-  projectId: 'REMPLACER_PAR_VOTRE_PROJECT_ID',
-  storageBucket: 'REMPLACER_PAR_VOTRE_PROJET.appspot.com',
-  messagingSenderId: 'REMPLACER_PAR_VOTRE_SENDER_ID',
-  appId: 'REMPLACER_PAR_VOTRE_APP_ID',
+  apiKey: 'AIzaSyDhakoH117edqkWeUh3vPmsV3qVJTrPhc0',
+  authDomain: 'strumtab-995a9.firebaseapp.com',
+  projectId: 'strumtab-995a9',
+  storageBucket: 'strumtab-995a9.firebasestorage.app',
+  messagingSenderId: '226773489840',
+  appId: '1:226773489840:web:4d4d2904432da505150375',
+  measurementId: 'G-MFZYQCRMTG',
 };
 
 export function isFirebaseConfigured() {
