@@ -1,0 +1,16 @@
+{
+  "name": "strumtab",
+  "version": "1.0.0",
+  "description": "Application web de tablatures, accords et strumming patterns guitare connectée à des API publiques gratuites sans clé.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^9.0.0",
+    "tonal": "^6.19.1"
+  }
+}

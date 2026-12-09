@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrumTab — Tablatures, Accords &amp; Strumming Patterns Guitare</title>
+  <meta name="description" content="Recherchez des tablatures, accords et strumming patterns de guitare avec compte utilisateur sécurisé, thème clair/sombre et accueil personnalisé." />
+  <script>
+    // Apply saved theme immediately to prevent flash of wrong theme
+    (function () {
+      try {
+        var t = localStorage.getItem('strumtab_theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="#" class="brand" id="brandHome">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="24" height="24" rx="7" fill="url(#brandGrad)"/>
+              <line x1="8" y1="6" x2="8" y2="22" stroke="#0d0f14" stroke-width="1.6" stroke-linecap="round"/>
+              <line x1="12" y1="6" x2="12" y2="22" stroke="#0d0f14" stroke-width="1.4" stroke-linecap="round"/>
+              <line x1="16" y1="6" x2="16" y2="22" stroke="#0d0f14" stroke-width="1.2" stroke-linecap="round"/>
+              <line x1="20" y1="6" x2="20" y2="22" stroke="#0d0f14" stroke-width="1" stroke-linecap="round"/>
+              <circle cx="8" cy="11" r="2.1" fill="#fff"/>
+              <circle cx="16" cy="15" r="2.1" fill="#fff"/>
+              <circle cx="20" cy="11" r="2.1" fill="#fff"/>
+              <defs>
+                <linearGradient id="brandGrad" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#f59e0b"/>
+                  <stop offset="1" stop-color="#ea580c"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">StrumTab</span>
+            <span class="brand-tag">Guitare &amp; Rythmique</span>
+          </div>
+        </a>
+
+        <nav class="main-nav" aria-label="Navigation principale">
+          <button class="nav-btn active" data-tab="home" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Accueil</span>
+          </button>
+          <button class="nav-btn" data-tab="songs" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Morceaux &amp; Tabs</span>
+          </button>
+          <button class="nav-btn" data-tab="strumming" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            <span>Strumming Lab</span>
+          </button>
+          <button class="nav-btn" data-tab="chords" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
+            <span>Accords</span>
+          </button>
+          <button class="nav-btn" data-tab="favorites" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            <span>Favoris</span>
+            <span class="badge-count" id="favCount">0</span>
+          </button>
+        </nav>
+
+        <div class="topbar-right">
+          <div class="api-status" id="apiStatus" title="Statut des API gratuites connectées">
+            <span class="status-dot"></span>
+            <span class="status-label">API prêtes</span>
+          </div>
+
+          <button type="button" class="theme-toggle" id="themeToggleBtn" title="Basculer entre thème clair et thème sombre" aria-label="Changer de thème">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+
+          <!-- Auth area: Guest vs Signed-In -->
+          <div class="account-area" id="accountArea">
+            <button type="button" class="btn-auth" id="openAuthModalBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>Connexion</span>
+            </button>
+
+            <div class="user-pill hidden" id="userPill">
+              <div class="user-avatar" id="userAvatar">U</div>
+              <span class="user-name" id="userNameLabel">Utilisateur</span>
+              <button type="button" class="btn-logout" id="logoutBtn" title="Se déconnecter">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- ==================== TAB 0: PERSONALIZED HOME ==================== -->
+      <section class="tab-panel active" id="panel-home">
+        <!-- Dynamic Personalized Hero Banner -->
+        <div class="home-hero" id="homeHero" data-mood="discovery">
+          <div class="home-hero-main">
+            <div class="home-eyebrow-row">
+              <span class="mood-badge" id="homeMoodBadge">🎸 Studio Découverte</span>
+              <span class="account-sync-badge" id="homeSyncBadge">Mode invité · Connectez-vous pour synchroniser</span>
+            </div>
+            <h1 id="homeGreeting">Bienvenue sur <span class="accent">StrumTab</span></h1>
+            <p class="home-subtitle" id="homeSubtitle">
+              Ajoutez vos morceaux préférés en favoris pour façonner une page d'accueil 100 % personnalisée selon vos accords, votre tempo et votre style de jeu.
+            </p>
+            <div class="home-hero-actions">
+              <button type="button" class="btn-primary" id="homeExploreSongsBtn">Explorer les tablatures</button>
+              <button type="button" class="btn-ghost" id="homeRefreshRecsBtn">↻ Nouvelles recommandations API</button>
+              <button type="button" class="btn-ghost" id="homeAuthCtaBtn">Créer mon compte sécurisé</button>
+            </div>
+          </div>
+
+          <div class="home-dna-panel" id="homeDnaPanel">
+            <!-- Stats populated dynamically from user's favorites -->
+          </div>
+        </div>
+
+        <!-- Home Grid Sections -->
+        <div class="home-sections" id="homeSections">
+          <!-- Section 1: Continue Playing (User's Favorites) -->
+          <div class="home-block" id="homeFavoritesBlock">
+            <div class="home-block-head">
+              <div>
+                <h2 id="homeFavHeading">Tes favoris à reprendre</h2>
+                <p class="card-sub" id="homeFavSub">Retrouve tes morceaux sauvegardés avec ton capo, ton BPM et ton strumming pattern.</p>
+              </div>
+              <button type="button" class="btn-ghost btn-sm" id="homeSeeAllFavsBtn">Voir tous les favoris →</button>
+            </div>
+            <div class="home-cards-grid" id="homeFavoritesGrid"></div>
+          </div>
+
+          <!-- Section 2: Personalized Recommendations based on Favorites -->
+          <div class="home-block">
+            <div class="home-block-head">
+              <div>
+                <h2 id="homeRecHeading">Recommandé pour ton style</h2>
+                <p class="card-sub" id="homeRecSub">Sélectionné dynamiquement selon les accords, artistes et rythmes de tes favoris.</p>
+              </div>
+              <button type="button" class="btn-ghost btn-sm" id="homeFetchMoreApiBtn">↻ Chercher dans l'API 135k</button>
+            </div>
+            <div class="home-cards-grid" id="homeRecsGrid"></div>
+          </div>
+
+          <!-- Section 3: Personalized Warm-up Chords + Tailored Strumming Patterns -->
+          <div class="home-split-row">
+            <div class="card home-warmup-card">
+              <div class="card-head">
+                <div>
+                  <h3 id="homeChordsHeading">Échauffement : tes accords clés</h3>
+                  <p class="card-sub" id="homeChordsSub">Les accords les plus présents dans tes favoris — clique pour les entendre.</p>
+                </div>
+              </div>
+              <div class="chords-diagram-row home-chords-row" id="homeWarmupChords"></div>
+            </div>
+
+            <div class="card home-patterns-card">
+              <div class="card-head">
+                <div>
+                  <h3 id="homePatternsHeading">Tes strumming patterns fétiches</h3>
+                  <p class="card-sub" id="homePatternsSub">Adaptés directement au tempo et au style de tes morceaux favoris.</p>
+                </div>
+              </div>
+              <div class="home-patterns-list" id="homeTailoredPatterns"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1: SONGS & TABS ==================== -->
+      <section class="tab-panel" id="panel-songs">
+        <!-- Search Hero -->
+        <div class="search-hero">
+          <div class="hero-copy">
+            <h1>Trouvez vos <span class="accent">tablatures</span> &amp; <span class="accent">strumming patterns</span></h1>
+            <p class="hero-sub">
+              Alimenté en direct par 3 API publiques 100 % gratuites sans clé :
+              <strong>Hugging Face Datasets</strong> (135 000+ morceaux),
+              <strong>chords-db</strong> (positions guitare) et <strong>iTunes API</strong> (pochettes &amp; extraits).
+            </p>
+          </div>
+
+          <form class="search-bar" id="searchForm">
+            <div class="search-input-wrap">
+              <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input
+                type="text"
+                id="searchInput"
+                placeholder="Rechercher un morceau ou un artiste (ex: Wonderwall, Nirvana, Ed Sheeran, Beatles...)"
+                autocomplete="off"
+              />
+              <button type="button" class="clear-btn hidden" id="clearSearchBtn" aria-label="Effacer">&times;</button>
+            </div>
+            <button type="submit" class="btn-primary" id="searchSubmitBtn">Rechercher</button>
+          </form>
+
+          <div class="quick-chips" id="quickChips">
+            <span class="chips-label">Suggestions :</span>
+            <button type="button" class="chip" data-query="Wonderwall">Wonderwall — Oasis</button>
+            <button type="button" class="chip" data-query="Let It Be">Let It Be — Beatles</button>
+            <button type="button" class="chip" data-query="Hallelujah">Hallelujah</button>
+            <button type="button" class="chip" data-query="Perfect">Perfect — Ed Sheeran</button>
+            <button type="button" class="chip" data-query="Hotel California">Hotel California</button>
+            <button type="button" class="chip" data-query="Coldplay">Coldplay</button>
+            <button type="button" class="chip" data-query="Nirvana">Nirvana</button>
+          </div>
+        </div>
+
+        <!-- Workspace Split: Results Sidebar + Song Viewer -->
+        <div class="songs-workspace">
+          <!-- Left: Results List -->
+          <aside class="results-column">
+            <div class="panel-header">
+              <h2 id="resultsTitle">Catalogue &amp; API Live</h2>
+              <div class="panel-header-actions">
+                <button type="button" class="btn-ghost btn-xs" id="loadApiBatchBtn" title="Charger un lot aléatoire depuis les 135 783 morceaux de l'API Hugging Face">↻ Explorer API (135k)</button>
+                <span class="meta-pill" id="resultsMeta">Prêt</span>
+              </div>
+            </div>
+            <div id="apiNotice" class="api-notice hidden"></div>
+            <div class="results-list" id="resultsList">
+              <!-- Populated by JS -->
+            </div>
+          </aside>
+
+          <!-- Right: Interactive Song Detail -->
+          <div class="viewer-column" id="songViewer">
+            <!-- Song Header Card -->
+            <div class="song-header-card" id="songHeaderCard">
+              <div class="song-cover-wrap">
+                <img id="songArtwork" src="" alt="" class="song-artwork hidden" />
+                <div class="song-artwork-fallback" id="songArtworkFallback">🎸</div>
+              </div>
+              <div class="song-meta">
+                <div class="song-badges">
+                  <span class="tag-pill" id="songSourceBadge">API</span>
+                  <span class="tag-pill tag-genre hidden" id="songGenreBadge"></span>
+                  <span class="tag-pill tag-key" id="songKeyBadge">Tonalité : —</span>
+                </div>
+                <h2 id="songTitle">Sélectionnez un morceau</h2>
+                <p class="song-artist" id="songArtist">Choisissez un titre à gauche ou lancez une recherche</p>
+                <div class="song-audio-preview hidden" id="itunesPreviewWrap">
+                  <span class="preview-label">Extrait iTunes (30s) :</span>
+                  <audio id="itunesAudio" controls preload="none"></audio>
+                </div>
+              </div>
+              <div class="song-actions">
+                <button type="button" class="btn-icon" id="favToggleBtn" title="Ajouter aux favoris">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Sticky Guitar Control Bar -->
+            <div class="guitar-toolbar">
+              <div class="toolbar-group">
+                <span class="ctrl-label">Transposer</span>
+                <div class="stepper">
+                  <button type="button" id="transposeDown" title="-1 demi-ton">−</button>
+                  <span id="transposeVal">0</span>
+                  <button type="button" id="transposeUp" title="+1 demi-ton">+</button>
+                </div>
+              </div>
+
+              <div class="toolbar-group">
+                <span class="ctrl-label">Capo</span>
+                <div class="stepper">
+                  <button type="button" id="capoDown" title="Capo -1">−</button>
+                  <span id="capoVal">0</span>
+                  <button type="button" id="capoUp" title="Capo +1">+</button>
+                </div>
+              </div>
+
+              <div class="toolbar-group">
+                <span class="ctrl-label">BPM</span>
+                <div class="bpm-control">
+                  <input type="range" id="bpmSlider" min="50" max="180" value="96" />
+                  <span class="mono-val" id="bpmVal">96</span>
+                </div>
+              </div>
+
+              <div class="toolbar-group">
+                <button type="button" class="btn-play" id="playProgressionBtn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                  <span>Jouer le pattern</span>
+                </button>
+                <button type="button" class="btn-ghost" id="metronomeToggle" title="Activer/désactiver le métronome">
+                  <span>Métronome</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Musical Accuracy Verification Card (Tonal + Real Audio BPM) -->
+            <div class="card verification-card" id="musicVerifyCard">
+              <div class="verify-row">
+                <div class="verify-item">
+                  <span class="verify-label">Analyse Tonalité (Tonal.js)</span>
+                  <span class="verify-val" id="verifyKeyVal">Analyse harmonique...</span>
+                </div>
+                <div class="verify-item">
+                  <span class="verify-label">Degrés harmoniques</span>
+                  <span class="verify-val mono" id="verifyRomanVal">—</span>
+                </div>
+                <div class="verify-item">
+                  <span class="verify-label">Vérification Tempo Audio</span>
+                  <div class="verify-bpm-row">
+                    <span class="verify-val" id="verifyBpmVal">En attente de l'extrait iTunes...</span>
+                    <button type="button" class="btn-ghost btn-xs hidden" id="applyDetectedBpmBtn">Appliquer</button>
+                  </div>
+                </div>
+                <div class="verify-item">
+                  <span class="verify-label">Conseil Capodastre</span>
+                  <span class="verify-val" id="verifyCapoVal">—</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Strumming Pattern Strip -->
+            <div class="card strumming-card">
+              <div class="card-head">
+                <div>
+                  <h3>Strumming Pattern</h3>
+                  <p class="card-sub">Cliquez sur une flèche pour personnaliser : Bas (↓), Haut (↑), Accent (↓!), Étouffé (✕) ou Silence (·)</p>
+                </div>
+                <div class="pattern-select-wrap">
+                  <label for="patternPresetSelect" class="sr-only">Choisir un pattern</label>
+                  <select id="patternPresetSelect"></select>
+                </div>
+              </div>
+
+              <div class="strum-grid" id="songStrumGrid"></div>
+
+              <div class="progression-strip">
+                <span class="strip-label">Progression détectée :</span>
+                <div class="progression-pills" id="progressionPills"></div>
+              </div>
+            </div>
+
+            <!-- Chords Used (Interactive SVG Diagrams from chords-db API) -->
+            <div class="card chords-used-card">
+              <div class="card-head">
+                <div>
+                  <h3>Accords utilisés <span class="muted" id="chordsUsedCount"></span></h3>
+                  <p class="card-sub">Cliquez sur un diagramme pour entendre l'accord · Utilisez les flèches pour changer de position sur le manche</p>
+                </div>
+              </div>
+              <div class="chords-diagram-row" id="songChordDiagrams"></div>
+            </div>
+
+            <!-- View Switcher: Tablature 6 cordes vs Accords & Paroles -->
+            <div class="card sheet-card">
+              <div class="sheet-toolbar">
+                <div class="segmented" role="tablist">
+                  <button type="button" class="seg-btn active" data-view="both">Vue complète</button>
+                  <button type="button" class="seg-btn" data-view="tab">Tablature 6 cordes</button>
+                  <button type="button" class="seg-btn" data-view="lyrics">Accords &amp; Paroles</button>
+                </div>
+                <div class="sheet-tools">
+                  <label class="scroll-toggle">
+                    <input type="checkbox" id="autoScrollToggle" />
+                    <span>Auto-scroll</span>
+                  </label>
+                  <button type="button" class="btn-ghost btn-sm" id="copyTabBtn">Copier la tab</button>
+                </div>
+              </div>
+
+              <!-- Live Guitar Teleprompter (Powered by LRCLIB syncedLyrics) -->
+              <div class="teleprompter-box hidden" id="teleprompterBox">
+                <div class="teleprompter-head">
+                  <div class="teleprompter-title-row">
+                    <span class="tag-pill tag-sync">🎤 Karaoké Guitare Sync (LRCLIB)</span>
+                    <span class="muted" id="lrcCountMeta">0 lignes horodatées</span>
+                  </div>
+                  <div class="teleprompter-controls">
+                    <button type="button" class="btn-play btn-sm" id="lrcPlayBtn">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                      <span>Lancer le sync</span>
+                    </button>
+                    <button type="button" class="btn-ghost btn-xs" id="lrcJumpFirstBtn" title="Sauter l'intro directement au 1er couplet">⏭ 1er chant</button>
+                    <label class="scroll-toggle" title="Joue automatiquement le strumming pattern sur les accords de chaque ligne au fil du morceau">
+                      <input type="checkbox" id="lrcAutoGuitarToggle" checked />
+                      <span>🎸 Guitare auto</span>
+                    </label>
+                    <select id="lrcSpeedSelect" aria-label="Vitesse de lecture">
+                      <option value="0.75">0.75× (Lent)</option>
+                      <option value="1" selected>1× (Normal)</option>
+                      <option value="1.15">1.15× (Rapide)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="teleprompter-stage">
+                  <div class="tp-now">
+                    <div class="tp-label-row">
+                      <span class="tp-badge-now">EN COURS</span>
+                      <div class="tp-chords" id="tpNowChords"></div>
+                    </div>
+                    <div class="tp-lyric-now" id="tpNowLyric">Appuyez sur « Lancer le sync » pour suivre les paroles &amp; accords en temps réel</div>
+                  </div>
+                  <div class="tp-next">
+                    <div class="tp-label-row">
+                      <span class="tp-badge-next" id="tpNextCountdown">À VENIR</span>
+                      <div class="tp-chords tp-chords-next" id="tpNextChords"></div>
+                    </div>
+                    <div class="tp-lyric-next" id="tpNextLyric">—</div>
+                  </div>
+                </div>
+
+                <div class="teleprompter-scrubber">
+                  <span class="mono-val" id="lrcCurrentTime">00:00</span>
+                  <input type="range" id="lrcTimelineSlider" min="0" max="240" step="0.1" value="0" />
+                  <span class="mono-val" id="lrcTotalTime">00:00</span>
+                </div>
+              </div>
+
+              <!-- 6-String ASCII Tablature -->
+              <div class="tab-section" id="asciiTabContainer">
+                <div class="section-mini-title">
+                  <span>Tablature guitare (accordage standard E A D G B e)</span>
+                  <span class="muted" id="tabStyleHint">Basée sur le strumming pattern actif</span>
+                </div>
+                <div class="tab-blocks" id="asciiTabBlocks"></div>
+              </div>
+
+              <!-- Chords + Lyrics Sheet -->
+              <div class="lyrics-section" id="lyricsSheetContainer">
+                <div class="section-mini-title">
+                  <span>Grille &amp; Paroles synchronisées</span>
+                  <span class="muted">Cliquez sur un accord pour l'écouter</span>
+                </div>
+                <div class="lyrics-sheet" id="lyricsSheet"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: STRUMMING LAB ==================== -->
+      <section class="tab-panel" id="panel-strumming">
+        <div class="section-intro">
+          <h1>Strumming Lab &amp; <span class="accent">Patterns Guitare</span></h1>
+          <p>Entraînez-vous aux rythmes guitare les plus utilisés, écoutez-les sur n'importe quelle suite d'accords et créez vos propres patterns.</p>
+        </div>
+
+        <div class="lab-sandbox card">
+          <div class="card-head">
+            <div>
+              <h3>Studio d'entraînement interactif</h3>
+              <p class="card-sub">Sélectionnez une suite d'accords, réglez le BPM et cliquez sur les temps pour composer votre rythmique.</p>
+            </div>
+            <div class="lab-controls-inline">
+              <select id="labProgressionSelect">
+                <option value="G,D,Em,C">Pop magique : G – D – Em – C</option>
+                <option value="Em,G,D,A">Wonderwall : Em – G – D – A</option>
+                <option value="Am,F,C,G">Ballade mineure : Am – F – C – G</option>
+                <option value="C,G,Am,F">Classique : C – G – Am – F</option>
+                <option value="D,A,Bm,G">Canon Rock : D – A – Bm – G</option>
+                <option value="E,A,B7,E">Blues / Rock : E – A – B7 – E</option>
+                <option value="Am,Dm,E7,Am">Rumba / Espagnol : Am – Dm – E7 – Am</option>
+              </select>
+              <div class="bpm-control">
+                <span class="ctrl-label">BPM</span>
+                <input type="range" id="labBpmSlider" min="50" max="170" value="95" />
+                <span class="mono-val" id="labBpmVal">95</span>
+              </div>
+              <button type="button" class="btn-play" id="labPlayBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <span>Écouter</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="strum-grid" id="labStrumGrid"></div>
+          <div class="lab-tab-preview" id="labTabPreview"></div>
+        </div>
+
+        <div class="patterns-catalog" id="patternsCatalog"></div>
+      </section>
+
+      <!-- ==================== TAB 3: CHORD DICTIONARY ==================== -->
+      <section class="tab-panel" id="panel-chords">
+        <div class="section-intro">
+          <h1>Dictionnaire d'Accords <span class="accent">chords-db API</span></h1>
+          <p>Toutes les positions guitare récupérées directement depuis la base open-source <code>tombatossals/chords-db</code>. Cliquez sur un diagramme pour l'entendre.</p>
+        </div>
+
+        <div class="chord-explorer-controls card">
+          <div class="root-pills" id="chordRootPills"></div>
+          <div class="suffix-bar">
+            <label for="chordSuffixSelect" class="ctrl-label">Type d'accord :</label>
+            <select id="chordSuffixSelect"></select>
+            <input type="text" id="chordSearchFilter" placeholder="Filtrer (ex: m7, sus4, add9...)" />
+          </div>
+        </div>
+
+        <div class="chord-explorer-grid" id="chordExplorerGrid"></div>
+      </section>
+
+      <!-- ==================== TAB 4: FAVORITES ==================== -->
+      <section class="tab-panel" id="panel-favorites">
+        <div class="section-intro">
+          <h1>Vos morceaux <span class="accent">favoris</span></h1>
+          <p id="favoritesSubtitle">Sauvegardés dans votre compte sécurisé pour personnaliser votre page d'accueil.</p>
+        </div>
+        <div class="favorites-grid" id="favoritesGrid"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>StrumTab — 100 % statique &amp; prêt pour GitHub Pages · Fusion multi-API gratuites (Hugging Face, LRCLIB, Lyrics.ovh, chords-db, iTunes).</span>
+        <span>Comptes sécurisés Web Crypto (PBKDF2) · Audio guitare &amp; BPM réel via Web Audio API.</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== AUTH MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeAuthModalBtn" aria-label="Fermer">&times;</button>
+
+      <div class="modal-header">
+        <div class="modal-lock-icon" aria-hidden="true">🔒</div>
+        <h2 id="authModalTitle">Compte StrumTab</h2>
+        <p class="modal-sub">Sauvegardez vos favoris et obtenez une page d'accueil unique selon votre style guitare.</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Connexion</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Créer un compte</button>
+      </div>
+
+      <div class="auth-error hidden" id="authError"></div>
+
+      <!-- Login Form -->
+      <form class="auth-form" id="loginForm">
+        <div class="field">
+          <label for="loginIdentifier">E-mail ou nom d'utilisateur</label>
+          <input type="text" id="loginIdentifier" required autocomplete="username" placeholder="alex ou alex@exemple.fr" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Mot de passe</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn-primary btn-full" id="loginSubmitBtn">Se connecter</button>
+      </form>
+
+      <!-- Register Form -->
+      <form class="auth-form hidden" id="registerForm">
+        <div class="field">
+          <label for="regUsername">Nom d'utilisateur</label>
+          <input type="text" id="regUsername" required minlength="3" maxlength="24" autocomplete="username" placeholder="ex: AlexGuitar" />
+        </div>
+        <div class="field">
+          <label for="regEmail">Adresse e-mail</label>
+          <input type="email" id="regEmail" required autocomplete="email" placeholder="alex@exemple.fr" />
+        </div>
+        <div class="field">
+          <label for="regPassword">Mot de passe <span class="muted">(min. 8 car., lettre + chiffre)</span></label>
+          <input type="password" id="regPassword" required minlength="8" autocomplete="new-password" placeholder="ex: Guitare2026" />
+        </div>
+        <button type="submit" class="btn-primary btn-full" id="registerSubmitBtn">Créer mon compte sécurisé</button>
+      </form>
+
+      <div class="auth-security-note">
+        <span>🛡️ 100 % statique &amp; compatible GitHub Pages (aucune base locale) · Mots de passe hachés via Web Crypto <code>PBKDF2-SHA256</code> (120 000 itérations) + sel unique par compte.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
