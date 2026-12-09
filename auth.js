@@ -40,6 +40,10 @@ function mapFirebaseError(err) {
   if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
     return 'E-mail ou mot de passe incorrect.';
   }
+  if (code === 'auth/popup-closed-by-user') return 'Fenêtre de connexion Google fermée.';
+  if (code === 'auth/popup-blocked') return 'La fenêtre Google a été bloquée par le navigateur. Autorisez les pop-ups pour ce site.';
+  if (code === 'auth/operation-not-allowed') return 'Activez le fournisseur « Google » dans Firebase Console (Authentication → Sign-in method).';
+  if (code === 'auth/unauthorized-domain') return 'Ajoutez ce domaine dans Firebase Console (Authentication → Paramètres → Domaines autorisés).';
   if (code === 'auth/too-many-requests') return 'Trop de tentatives. Réessayez dans quelques minutes.';
   return err?.message || 'Erreur Firebase.';
 }
@@ -316,6 +320,21 @@ export async function loginAccount({ identifier, password }) {
     user: sanitizeUser(record),
     favorites: Array.isArray(record.favorites) ? record.favorites : [],
   };
+}
+
+export async function loginWithGoogle() {
+  const fb = await getFirebase();
+  if (!fb) {
+    throw new Error('Firebase n’est pas configuré dans firebase-config.js.');
+  }
+  try {
+    const provider = new fb.authMod.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const cred = await fb.authMod.signInWithPopup(fb.auth, provider);
+    return readFirebaseUserDoc(fb, cred.user);
+  } catch (err) {
+    throw new Error(mapFirebaseError(err));
+  }
 }
 
 export async function logoutAccount() {

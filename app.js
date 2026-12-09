@@ -10,6 +10,7 @@ import {
   deleteServerFavorite,
   fetchSession,
   loginAccount,
+  loginWithGoogle,
   logoutAccount,
   registerAccount,
   saveUserTheme,
@@ -127,6 +128,7 @@ const els = {
   authModal: $('authModal'),
   closeAuthModalBtn: $('closeAuthModalBtn'),
   authError: $('authError'),
+  googleLoginBtn: $('googleLoginBtn'),
   loginForm: $('loginForm'),
   loginIdentifier: $('loginIdentifier'),
   loginPassword: $('loginPassword'),
@@ -417,6 +419,27 @@ async function handleRegisterSubmit(e) {
     showAuthError(err.message);
   } finally {
     els.registerSubmitBtn.disabled = false;
+  }
+}
+
+async function handleGoogleLogin() {
+  els.authError.classList.add('hidden');
+  els.googleLoginBtn.disabled = true;
+  try {
+    const data = await loginWithGoogle();
+    state.user = data.user;
+    state.favorites = data.favorites || [];
+    if (data.user?.theme) applyTheme(data.user.theme);
+    closeAuthModal();
+    updateAccountUI();
+    renderHomePage();
+    renderFavorites();
+    switchTab('home');
+    showToast(`Bienvenue ${state.user.username} ! Connecté avec Google 🎸`);
+  } catch (err) {
+    showAuthError(err.message);
+  } finally {
+    els.googleLoginBtn.disabled = false;
   }
 }
 
@@ -1674,6 +1697,7 @@ function bindEvents() {
   document.querySelectorAll('.auth-tab').forEach((btn) => {
     btn.addEventListener('click', () => setAuthMode(btn.dataset.authMode));
   });
+  els.googleLoginBtn.addEventListener('click', handleGoogleLogin);
   els.loginForm.addEventListener('submit', handleLoginSubmit);
   els.registerForm.addEventListener('submit', handleRegisterSubmit);
   els.logoutBtn.addEventListener('click', handleLogout);
