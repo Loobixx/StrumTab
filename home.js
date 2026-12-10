@@ -74,10 +74,12 @@ function classifyMoodFromFavorite(song) {
 /**
  * Analyze a user's favorites list to build their unique Home Page profile
  */
-export function analyzeUserTaste(favorites = []) {
-  if (!favorites.length) {
+export function analyzeUserTaste(favorites = [], ytMusic = null) {
+  const hasYt = Boolean(ytMusic?.connected && (ytMusic.tracks?.length || ytMusic.topArtists?.length));
+  if (!favorites.length && !hasYt) {
     return {
       hasFavorites: false,
+      hasYtMusic: false,
       profile: MOOD_PROFILES.discovery,
       avgBpm: 96,
       topKey: 'G',
@@ -100,7 +102,7 @@ export function analyzeUserTaste(favorites = []) {
 
   for (const song of favorites) {
     const m = classifyMoodFromFavorite(song);
-    moodScores[m] = (moodScores[m] || 0) + 1;
+    moodScores[m] = (moodScores[m] || 0) + 1.5;
 
     bpmSum += Number(song.bpm) || 96;
     capoSum += Number(song.capo) || 0;
@@ -121,12 +123,23 @@ export function analyzeUserTaste(favorites = []) {
     }
   }
 
+  // Factor in YouTube Music listening taste (artists & tracks)
+  if (hasYt) {
+    for (const t of ytMusic.tracks || []) {
+      const m = classifyMoodFromFavorite({ title: t.title, artist: t.artist });
+      moodScores[m] = (moodScores[m] || 0) + 0.8;
+      if (t.artist && t.artist !== 'Artiste') {
+        artistCounts[t.artist] = (artistCounts[t.artist] || 0) + 1;
+      }
+    }
+  }
+
   const dominantMood =
     Object.entries(moodScores).sort((a, b) => b[1] - a[1])[0]?.[0] || 'folk';
   const profile = MOOD_PROFILES[dominantMood] || MOOD_PROFILES.folk;
 
-  const avgBpm = Math.round(bpmSum / favorites.length);
-  const avgCapo = Math.round(capoSum / favorites.length);
+  const avgBpm = favorites.length ? Math.round(bpmSum / favorites.length) : 96;
+  const avgCapo = favorites.length ? Math.round(capoSum / favorites.length) : 0;
   const topKey =
     Object.entries(keyCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'G';
 
@@ -139,7 +152,6 @@ export function analyzeUserTaste(favorites = []) {
     .sort((a, b) => b[1] - a[1])
     .map(([a]) => a);
 
-  // Merge user's most-used patterns with mood-recommended patterns (unique, max 3)
   const rankedPatternIds = Array.from(
     new Set([
       ...Object.entries(patternCounts)
@@ -152,12 +164,13 @@ export function analyzeUserTaste(favorites = []) {
   const topPatterns = rankedPatternIds.map(getPatternById);
 
   return {
-    hasFavorites: true,
+    hasFavorites: favorites.length > 0 || hasYt,
+    hasYtMusic: hasYt,
     profile,
     avgBpm,
     topKey,
     avgCapo,
-    topChords: topChords.length ? topChords : ['G', 'D', 'Em', 'C'],
+    topChords: topChords.length ? topChords : ['G', 'D', 'Em', 'C', 'Am', 'F'],
     topPatterns,
     favoriteArtists,
     chordCounts,
@@ -166,16 +179,17 @@ export function analyzeUserTaste(favorites = []) {
 }
 
 /**
- * Rank candidate songs specifically for this user's favorites & musical DNA
+ * Rank candidate songs specifically for this user's favorites + YouTube Music listening history
  */
-export function buildPersonalizedRecommendations(favorites, candidatePool, taste) {
+export function buildPersonalizedRecommendations(favorites, candidatePool, taste, ytMusic = null) {
   const favIds = new Set(favorites.map((f) => f.id));
   const favTitles = new Set(favorites.map((f) => `${f.artist}::${f.title}`.toLowerCase()));
   const favArtistSet = new Set(favorites.map((f) => (f.artist || '').toLowerCase()));
+  const ytArtists = (ytMusic?.topArtists || []).map((a) => a.toLowerCase());
+  const ytTitles = (ytMusic?.tracks || []).map((t) => (t.title || '').toLowerCase());
   const favChordSet = new Set(Object.keys(taste.chordCounts || {}));
   const favPatternSet = new Set(Object.keys(taste.patternCounts || {}));
 
-  // Deduplicate pool and exclude already-favorited songs
   const seen = new Set();
   const candidates = [];
   for (const s of candidatePool) {
@@ -185,7 +199,7 @@ export function buildPersonalizedRecommendations(favorites, candidatePool, taste
     candidates.push(s);
   }
 
-  if (!taste.hasFavorites) {
+  if (!taste.hasFavorites && !taste.hasYtMusic) {
     return candidates.slice(0, 6).map((song) => ({
       song,
       score: 1,
@@ -196,11 +210,22 @@ export function buildPersonalizedRecommendations(favorites, candidatePool, taste
   const scored = candidates.map((song) => {
     let score = 0;
     const reasons = [];
+    const artistLower = (song.artist || '').toLowerCase();
+    const titleLower = (song.title || '').toLowerCase();
 
-    // 1. Artist match
-    if (favArtistSet.has((song.artist || '').toLowerCase())) {
+    // 0. Direct YouTube Music match!
+    if (ytTitles.some((yt) => yt.length > 3 && (titleLower.includes(yt) || yt.includes(titleLower)))) {
+      score += 10;
+      reasons.push('🎵 Dans tes écoutes YouTube Music');
+    } else if (ytArtists.some((ya) => ya.length > 2 && (artistLower.includes(ya) || ya.includes(artistLower)))) {
+      score += 7.5;
+      reasons.push(`🎵 Artiste écouté sur YouTube Music (${song.artist})`);
+    }
+
+    // 1. Favorite Artist match
+    if (favArtistSet.has(artistLower)) {
       score += 6;
-      reasons.push(`Même artiste (${song.artist})`);
+      reasons.push(`Même artiste que tes favoris (${song.artist})`);
     }
 
     // 2. Shared chords overlap
@@ -231,13 +256,12 @@ export function buildPersonalizedRecommendations(favorites, candidatePool, taste
       if (!reasons.length) reasons.push(`Tempo similaire (~${song.bpm} BPM)`);
     }
 
-    // Slight boost for live API variety if tied
     if (song.sourceType === 'api') score += 0.4;
 
     return {
       song,
       score,
-      reason: reasons[0] || `Dans l’esprit de tes favoris (${STRUM_PATTERNS.find((p) => p.id === song.patternId)?.timeSig || '4/4'})`,
+      reason: reasons[0] || `Dans l’esprit de tes écoutes (${STRUM_PATTERNS.find((p) => p.id === song.patternId)?.timeSig || '4/4'})`,
     };
   });
 

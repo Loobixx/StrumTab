@@ -7,6 +7,7 @@ import {
 } from './api.js';
 import {
   addServerFavorite,
+  connectYouTubeMusic,
   deleteServerFavorite,
   fetchSession,
   loginAccount,
@@ -46,6 +47,7 @@ const state = {
   activeTab: 'home',
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   user: null, // { id, username, email, theme } | null
+  ytMusic: null, // { connected, syncedAt, topArtists, tracks } | null
   authMode: 'login', // 'login' | 'register'
 
   apiPool: [], // Live songs loaded from Hugging Face API
@@ -119,9 +121,15 @@ const els = {
   favCount: $('favCount'),
   themeToggleBtn: $('themeToggleBtn'),
 
-  // Account & Auth Modal
+  // Account Menu & Auth Modal
+  accountMenuBtn: $('accountMenuBtn'),
+  accountDropdown: $('accountDropdown'),
+  dropdownUserHeader: $('dropdownUserHeader'),
+  menuFavoritesBtn: $('menuFavoritesBtn'),
+  menuYtMusicBtn: $('menuYtMusicBtn'),
+  menuYtMusicLabel: $('menuYtMusicLabel'),
+  menuThemeLabel: $('menuThemeLabel'),
   openAuthModalBtn: $('openAuthModalBtn'),
-  userPill: $('userPill'),
   userAvatar: $('userAvatar'),
   userNameLabel: $('userNameLabel'),
   logoutBtn: $('logoutBtn'),
@@ -147,8 +155,12 @@ const els = {
   homeSubtitle: $('homeSubtitle'),
   homeDnaPanel: $('homeDnaPanel'),
   homeExploreSongsBtn: $('homeExploreSongsBtn'),
-  homeRefreshRecsBtn: $('homeRefreshRecsBtn'),
-  homeAuthCtaBtn: $('homeAuthCtaBtn'),
+  homeYtMusicBtn: $('homeYtMusicBtn'),
+  homeYtMusicBtnLabel: $('homeYtMusicBtnLabel'),
+  homeYtMusicBlock: $('homeYtMusicBlock'),
+  homeYtMusicSub: $('homeYtMusicSub'),
+  homeSyncYtAgainBtn: $('homeSyncYtAgainBtn'),
+  homeYtMusicGrid: $('homeYtMusicGrid'),
   homeFavoritesBlock: $('homeFavoritesBlock'),
   homeFavHeading: $('homeFavHeading'),
   homeFavSub: $('homeFavSub'),
@@ -197,6 +209,9 @@ const els = {
   bpmVal: $('bpmVal'),
   playProgressionBtn: $('playProgressionBtn'),
   metronomeToggle: $('metronomeToggle'),
+  toggleSettingsBtn: $('toggleSettingsBtn'),
+  guitarSettingsDrawer: $('guitarSettingsDrawer'),
+  toggleKaraokeBtn: $('toggleKaraokeBtn'),
 
   patternPresetSelect: $('patternPresetSelect'),
   songStrumGrid: $('songStrumGrid'),
@@ -304,6 +319,10 @@ function applyTheme(theme, { persistServer = false } = {}) {
   const valid = theme === 'light' ? 'light' : 'dark';
   state.theme = valid;
   document.documentElement.setAttribute('data-theme', valid);
+  if (els.menuThemeLabel) {
+    els.menuThemeLabel.textContent =
+      valid === 'light' ? '🌙 Passer en thème sombre' : '☀️ Passer en thème clair';
+  }
   try {
     localStorage.setItem('strumtab_theme', valid);
   } catch {
@@ -317,24 +336,52 @@ function applyTheme(theme, { persistServer = false } = {}) {
 function toggleTheme() {
   const next = state.theme === 'dark' ? 'light' : 'dark';
   applyTheme(next, { persistServer: true });
+  closeAccountDropdown();
   showToast(next === 'light' ? 'Thème clair activé ☀️' : 'Thème sombre activé 🌙');
+}
+
+function toggleAccountDropdown() {
+  const isOpen = !els.accountDropdown.classList.contains('hidden');
+  els.accountDropdown.classList.toggle('hidden', isOpen);
+  els.accountMenuBtn.setAttribute('aria-expanded', String(!isOpen));
+}
+
+function closeAccountDropdown() {
+  els.accountDropdown.classList.add('hidden');
+  els.accountMenuBtn.setAttribute('aria-expanded', 'false');
 }
 
 // ==================== AUTH & ACCOUNT UI ====================
 function updateAccountUI() {
+  const hasYt = Boolean(state.ytMusic?.connected);
   if (state.user) {
     els.openAuthModalBtn.classList.add('hidden');
-    els.userPill.classList.remove('hidden');
+    els.logoutBtn.classList.remove('hidden');
     els.userNameLabel.textContent = state.user.username;
     els.userAvatar.textContent = state.user.username.slice(0, 1).toUpperCase();
-    els.homeAuthCtaBtn.classList.add('hidden');
+    els.dropdownUserHeader.textContent = `${state.user.username} · ${state.user.email || 'Firebase'}`;
     els.favoritesSubtitle.textContent = `Favoris synchronisés dans le cloud (Firebase Firestore) pour ${state.user.username}.`;
   } else {
     els.openAuthModalBtn.classList.remove('hidden');
-    els.userPill.classList.add('hidden');
-    els.homeAuthCtaBtn.classList.remove('hidden');
+    els.logoutBtn.classList.add('hidden');
+    els.userNameLabel.textContent = 'Menu';
+    els.userAvatar.textContent = '🎸';
+    els.dropdownUserHeader.textContent = 'Mode invité';
     els.favoritesSubtitle.textContent = 'Mode invité. Connecte-toi pour synchroniser tes favoris et ton accueil sur tous tes appareils (Firebase).';
   }
+
+  els.menuYtMusicLabel.textContent = hasYt
+    ? `↻ Synchroniser YouTube Music (${state.ytMusic.tracks?.length || 0})`
+    : '🎵 Connecter YouTube Music';
+  els.homeYtMusicBtnLabel.textContent = hasYt
+    ? '↻ Actualiser YouTube Music'
+    : 'Connecter YouTube Music';
+
+  if (els.menuThemeLabel) {
+    els.menuThemeLabel.textContent =
+      state.theme === 'light' ? '🌙 Passer en thème sombre' : '☀️ Passer en thème clair';
+  }
+
   updateFavBadge();
   updateFavoriteButton();
 }
@@ -380,6 +427,7 @@ async function handleLoginSubmit(e) {
     });
     state.user = data.user;
     state.favorites = data.favorites || [];
+    state.ytMusic = data.ytMusic || null;
     if (data.user?.theme) applyTheme(data.user.theme);
     els.loginForm.reset();
     closeAuthModal();
@@ -429,6 +477,7 @@ async function handleGoogleLogin() {
     const data = await loginWithGoogle();
     state.user = data.user;
     state.favorites = data.favorites || [];
+    state.ytMusic = data.ytMusic || null;
     if (data.user?.theme) applyTheme(data.user.theme);
     closeAuthModal();
     updateAccountUI();
@@ -443,7 +492,35 @@ async function handleGoogleLogin() {
   }
 }
 
+async function handleConnectYouTubeMusic() {
+  closeAccountDropdown();
+  els.homeYtMusicBtn.disabled = true;
+  els.homeYtMusicBtnLabel.textContent = 'Synchronisation YouTube Music...';
+  try {
+    const data = await connectYouTubeMusic();
+    state.user = data.user;
+    state.favorites = data.favorites || [];
+    state.ytMusic = data.ytMusic || null;
+    if (data.user?.theme) applyTheme(data.user.theme);
+    updateAccountUI();
+    renderHomePage();
+    renderFavorites();
+    const count = state.ytMusic?.tracks?.length || 0;
+    showToast(
+      count > 0
+        ? `YouTube Music synchronisé : ${count} titres analysés pour tes recommandations ! 🎵`
+        : 'Compte YouTube Music connecté ! Ajoute des titres aimés sur YT Music pour enrichir ton accueil.'
+    );
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    els.homeYtMusicBtn.disabled = false;
+    updateAccountUI();
+  }
+}
+
 async function handleLogout() {
+  closeAccountDropdown();
   try {
     await logoutAccount();
   } catch {
@@ -451,6 +528,7 @@ async function handleLogout() {
   }
   const prevName = state.user?.username || '';
   state.user = null;
+  state.ytMusic = null;
   state.favorites = loadGuestFavorites();
   updateAccountUI();
   renderHomePage();
@@ -482,7 +560,7 @@ function switchTab(tabName) {
 
 // ==================== PERSONALIZED HOME PAGE ====================
 function renderHomePage() {
-  const taste = analyzeUserTaste(state.favorites);
+  const taste = analyzeUserTaste(state.favorites, state.ytMusic);
   const { profile } = taste;
 
   // 1. Dynamic Mood & Greeting
@@ -490,13 +568,15 @@ function renderHomePage() {
   els.homeMoodBadge.textContent = profile.badge;
 
   if (state.user) {
-    els.homeSyncBadge.textContent = `🔒 Compte sécurisé : ${state.user.username}`;
+    els.homeSyncBadge.textContent = state.ytMusic?.connected
+      ? `🔒 ${state.user.username} · 🎵 YouTube Music connecté`
+      : `🔒 Compte Firebase : ${state.user.username}`;
     els.homeSyncBadge.classList.add('synced');
     els.homeGreeting.innerHTML = taste.hasFavorites
       ? `Bonjour <span class="accent">${escapeHtml(state.user.username)}</span> — ${escapeHtml(profile.headline)}`
       : `Bienvenue <span class="accent">${escapeHtml(state.user.username)}</span> sur ton studio`;
   } else {
-    els.homeSyncBadge.textContent = 'Mode invité · Connecte-toi pour un compte sécurisé';
+    els.homeSyncBadge.textContent = 'Mode invité · Connecte-toi via le Menu';
     els.homeSyncBadge.classList.remove('synced');
     els.homeGreeting.innerHTML = taste.hasFavorites
       ? `Ton accueil : <span class="accent">${escapeHtml(profile.headline)}</span>`
@@ -522,10 +602,48 @@ function renderHomePage() {
       <span class="dna-value">${escapeHtml(taste.topKey)}${taste.avgCapo ? ` · Capo ${taste.avgCapo}` : ' · Ouvert'}</span>
     </div>
     <div class="dna-stat">
-      <span class="dna-label">${taste.hasFavorites ? 'Artiste / Accords clés' : 'Accords de base'}</span>
+      <span class="dna-label">${taste.hasYtMusic ? 'Top artiste YT Music' : taste.hasFavorites ? 'Artiste clé' : 'Accords de base'}</span>
       <span class="dna-value" title="${escapeHtml(topChordsText)}">${escapeHtml(taste.hasFavorites ? favArtistText : topChordsText)}</span>
     </div>
   `;
+
+  // 2B. Section 0: YouTube Music Listening History -> Play on Guitar
+  if (state.ytMusic?.connected && state.ytMusic.tracks?.length > 0) {
+    els.homeYtMusicBlock.classList.remove('hidden');
+    els.homeYtMusicSub.textContent = `Basé sur tes ${state.ytMusic.tracks.length} titres récents & aimés sur YouTube Music (${state.ytMusic.topArtists.slice(0, 3).join(', ') || 'tes artistes'}).`;
+    els.homeYtMusicGrid.innerHTML = state.ytMusic.tracks
+      .slice(0, 6)
+      .map(
+        (t, idx) => `
+        <article class="home-song-card">
+          <div class="yt-thumb-row">
+            ${t.thumbnail ? `<img src="${escapeHtml(t.thumbnail)}" alt="" class="yt-thumb" loading="lazy" />` : ''}
+            <div style="min-width:0">
+              <h3 class="home-card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(t.title)}</h3>
+              <div class="home-card-artist">${escapeHtml(t.artist)}</div>
+            </div>
+          </div>
+          <span class="match-reason">🎵 ${escapeHtml(t.source || 'YouTube Music')}</span>
+          <div class="home-card-footer">
+            <button type="button" class="btn-primary btn-sm yt-play-guitar" data-yt-idx="${idx}">Trouver les accords</button>
+          </div>
+        </article>
+      `
+      )
+      .join('');
+
+    els.homeYtMusicGrid.querySelectorAll('.yt-play-guitar').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const track = state.ytMusic.tracks[Number(btn.dataset.ytIdx)];
+        if (!track) return;
+        switchTab('songs');
+        els.searchInput.value = `${track.title} ${track.artist}`;
+        handleSearch(`${track.title} ${track.artist}`);
+      });
+    });
+  } else {
+    els.homeYtMusicBlock.classList.add('hidden');
+  }
 
   // 3. Section 1: User's Favorites ("Continuer à jouer")
   if (state.favorites.length > 0) {
@@ -542,9 +660,9 @@ function renderHomePage() {
     els.homeFavoritesBlock.classList.add('hidden');
   }
 
-  // 4. Section 2: Personalized Recommendations based on Favorites
+  // 4. Section 2: Personalized Recommendations based on Favorites + YouTube Music
   const candidatePool = [...STARTER_CLASSICS, ...state.apiPool];
-  const recs = buildPersonalizedRecommendations(state.favorites, candidatePool, taste);
+  const recs = buildPersonalizedRecommendations(state.favorites, candidatePool, taste, state.ytMusic);
 
   els.homeRecHeading.textContent = taste.hasFavorites
     ? `Recommandé pour ton profil (${profile.badge.replace(/^[^\s]+\s*/, '')})`
@@ -973,6 +1091,8 @@ function renderLyricsSheet(song) {
     block.addEventListener('click', () => {
       const t = Number(block.dataset.timeSec);
       if (!Number.isNaN(t)) {
+        els.teleprompterBox.classList.remove('hidden');
+        els.toggleKaraokeBtn.classList.add('active');
         seekLrcTo(t);
         if (!state.lrc.playing) startLrcPlayback();
       }
@@ -990,10 +1110,16 @@ function setupTeleprompterForSong(song) {
   const syncedLines = getSyncedLinesOfCurrentSong();
   if (!song?.hasSyncedLyrics || !syncedLines.length) {
     els.teleprompterBox.classList.add('hidden');
+    els.toggleKaraokeBtn.classList.add('hidden');
     return;
   }
 
-  els.teleprompterBox.classList.remove('hidden');
+  els.toggleKaraokeBtn.classList.remove('hidden');
+  // Keep teleprompter compact/collapsed until user clicks "🎤 Karaoké Sync" for a cleaner view
+  if (!state.lrc.playing) {
+    els.teleprompterBox.classList.add('hidden');
+    els.toggleKaraokeBtn.classList.remove('active');
+  }
   const duration = Number(song.duration) || Math.ceil((syncedLines[syncedLines.length - 1]?.timeSec || 180) + 6);
   state.lrc.duration = duration;
   els.lrcTimelineSlider.max = String(duration);
@@ -1681,18 +1807,35 @@ function bindEvents() {
     switchTab('home');
   });
 
-  // Theme toggle
+  // Account & Preferences dropdown menu
+  els.accountMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleAccountDropdown();
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#accountArea')) closeAccountDropdown();
+  });
+  els.menuFavoritesBtn.addEventListener('click', () => {
+    closeAccountDropdown();
+    switchTab('favorites');
+  });
+  els.menuYtMusicBtn.addEventListener('click', handleConnectYouTubeMusic);
   els.themeToggleBtn.addEventListener('click', toggleTheme);
 
   // Auth modal & actions
-  els.openAuthModalBtn.addEventListener('click', () => openAuthModal('login'));
-  els.homeAuthCtaBtn.addEventListener('click', () => openAuthModal('register'));
+  els.openAuthModalBtn.addEventListener('click', () => {
+    closeAccountDropdown();
+    openAuthModal('login');
+  });
   els.closeAuthModalBtn.addEventListener('click', closeAuthModal);
   els.authModal.addEventListener('click', (e) => {
     if (e.target === els.authModal) closeAuthModal();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !els.authModal.classList.contains('hidden')) closeAuthModal();
+    if (e.key === 'Escape') {
+      closeAccountDropdown();
+      if (!els.authModal.classList.contains('hidden')) closeAuthModal();
+    }
   });
   document.querySelectorAll('.auth-tab').forEach((btn) => {
     btn.addEventListener('click', () => setAuthMode(btn.dataset.authMode));
@@ -1704,9 +1847,21 @@ function bindEvents() {
 
   // Home page quick buttons
   els.homeExploreSongsBtn.addEventListener('click', () => switchTab('songs'));
+  els.homeYtMusicBtn.addEventListener('click', handleConnectYouTubeMusic);
+  els.homeSyncYtAgainBtn.addEventListener('click', handleConnectYouTubeMusic);
   els.homeSeeAllFavsBtn.addEventListener('click', () => switchTab('favorites'));
-  els.homeRefreshRecsBtn.addEventListener('click', () => handleExploreApiBatch({ stayOnHome: true }));
   els.homeFetchMoreApiBtn.addEventListener('click', () => handleExploreApiBatch({ stayOnHome: true }));
+
+  // Collapsible Settings & Karaoke Sync toggles in Song Viewer
+  els.toggleSettingsBtn.addEventListener('click', () => {
+    const isHidden = els.guitarSettingsDrawer.classList.toggle('hidden');
+    els.toggleSettingsBtn.setAttribute('aria-expanded', String(!isHidden));
+    els.toggleSettingsBtn.classList.toggle('active', !isHidden);
+  });
+  els.toggleKaraokeBtn.addEventListener('click', () => {
+    const isHidden = els.teleprompterBox.classList.toggle('hidden');
+    els.toggleKaraokeBtn.classList.toggle('active', !isHidden);
+  });
 
   // Search form
   els.searchForm.addEventListener('submit', (e) => {
@@ -1922,14 +2077,16 @@ async function init() {
   renderLabSandbox();
   bindEvents();
 
-  // Check active session (Firebase or local Web Crypto vault)
+  // Check active session (Firebase Auth + Firestore)
   const session = await fetchSession();
   if (session.user) {
     state.user = session.user;
     state.favorites = session.favorites || [];
+    state.ytMusic = session.ytMusic || null;
     if (session.user.theme) applyTheme(session.user.theme);
   } else {
     state.user = null;
+    state.ytMusic = null;
     state.favorites = loadGuestFavorites();
   }
 

@@ -59,46 +59,56 @@
           </button>
           <button class="nav-btn" data-tab="songs" type="button" aria-label="Morceaux et Tablatures">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <span>Morceaux &amp; Tabs</span>
+            <span>Morceaux</span>
           </button>
-          <button class="nav-btn" data-tab="strumming" type="button" aria-label="Strumming Lab">
+          <button class="nav-btn" data-tab="strumming" type="button" aria-label="Rythmes et Strumming Lab">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
-            <span>Strumming Lab</span>
+            <span>Rythmes</span>
           </button>
           <button class="nav-btn" data-tab="chords" type="button" aria-label="Dictionnaire d'accords">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>
             <span>Accords</span>
           </button>
-          <button class="nav-btn" data-tab="favorites" type="button" aria-label="Favoris">
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-            <span>Favoris</span>
-            <span class="badge-count" id="favCount">0</span>
-          </button>
         </nav>
 
         <div class="topbar-right">
-          <div class="api-status" id="apiStatus" title="Statut des API gratuites connectées">
+          <div class="api-status hidden" id="apiStatus" aria-hidden="true">
             <span class="status-dot"></span>
             <span class="status-label">API prêtes</span>
           </div>
 
-          <button type="button" class="theme-toggle" id="themeToggleBtn" title="Basculer entre thème clair et thème sombre" aria-label="Changer de thème">
-            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-          </button>
-
-          <!-- Auth area: Guest vs Signed-In -->
-          <div class="account-area" id="accountArea">
-            <button type="button" class="btn-auth" id="openAuthModalBtn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-              <span>Connexion</span>
+          <!-- Single Unified Menu & Account Dropdown -->
+          <div class="menu-wrap" id="accountArea">
+            <button type="button" class="btn-account-menu" id="accountMenuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu compte et préférences">
+              <span class="user-avatar" id="userAvatar">🎸</span>
+              <span class="user-name" id="userNameLabel">Menu</span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
             </button>
 
-            <div class="user-pill hidden" id="userPill">
-              <div class="user-avatar" id="userAvatar">U</div>
-              <span class="user-name" id="userNameLabel">Utilisateur</span>
-              <button type="button" class="btn-logout" id="logoutBtn" title="Se déconnecter" aria-label="Se déconnecter">
-                <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <div class="dropdown-menu hidden" id="accountDropdown" role="menu">
+              <div class="dropdown-header" id="dropdownUserHeader">Mode invité</div>
+
+              <button type="button" class="dropdown-item" id="menuFavoritesBtn" role="menuitem">
+                <span>♥ Mes favoris</span>
+                <span class="badge-count" id="favCount">0</span>
+              </button>
+
+              <button type="button" class="dropdown-item" id="menuYtMusicBtn" role="menuitem">
+                <span id="menuYtMusicLabel">🎵 Connecter YouTube Music</span>
+              </button>
+
+              <button type="button" class="dropdown-item" id="themeToggleBtn" role="menuitem">
+                <span id="menuThemeLabel">☀️ Passer en thème clair</span>
+              </button>
+
+              <div class="dropdown-sep"></div>
+
+              <button type="button" class="dropdown-item dropdown-accent" id="openAuthModalBtn" role="menuitem">
+                <span>🔒 Se connecter / Créer un compte</span>
+              </button>
+
+              <button type="button" class="dropdown-item dropdown-danger hidden" id="logoutBtn" role="menuitem">
+                <span>🚪 Se déconnecter</span>
               </button>
             </div>
           </div>
@@ -122,9 +132,11 @@
               Ajoutez vos morceaux préférés en favoris pour façonner une page d'accueil 100 % personnalisée selon vos accords, votre tempo et votre style de jeu.
             </p>
             <div class="home-hero-actions">
-              <button type="button" class="btn-primary" id="homeExploreSongsBtn">Explorer les tablatures</button>
-              <button type="button" class="btn-ghost" id="homeRefreshRecsBtn">↻ Nouvelles recommandations API</button>
-              <button type="button" class="btn-ghost" id="homeAuthCtaBtn">Créer mon compte sécurisé</button>
+              <button type="button" class="btn-primary" id="homeExploreSongsBtn">Rechercher un morceau</button>
+              <button type="button" class="btn-ytmusic" id="homeYtMusicBtn">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10" fill="#ff0033"/><polygon points="10,8 16,12 10,16" fill="#fff"/></svg>
+                <span id="homeYtMusicBtnLabel">Connecter YouTube Music</span>
+              </button>
             </div>
           </div>
 
@@ -150,6 +162,18 @@
 
         <!-- Home Grid Sections -->
         <div class="home-sections" id="homeSections">
+          <!-- Section 0: YouTube Music Personalized Tracks (visible when YT Music is connected) -->
+          <div class="home-block hidden" id="homeYtMusicBlock">
+            <div class="home-block-head">
+              <div>
+                <h2>🎵 Tes écoutes YouTube Music à la guitare</h2>
+                <p class="card-sub" id="homeYtMusicSub">Clique sur un de tes titres écoutés pour chercher instantanément ses accords et sa tablature.</p>
+              </div>
+              <button type="button" class="btn-ghost btn-sm" id="homeSyncYtAgainBtn">↻ Actualiser YT Music</button>
+            </div>
+            <div class="home-cards-grid" id="homeYtMusicGrid"></div>
+          </div>
+
           <!-- Section 1: Continue Playing (User's Favorites) -->
           <div class="home-block hidden" id="homeFavoritesBlock">
             <div class="home-block-head">
@@ -283,48 +307,53 @@
               </div>
             </div>
 
-            <!-- Sticky Guitar Control Bar -->
+            <!-- Primary Play Bar + Collapsible Guitar Settings & Theory Menu -->
             <div class="guitar-toolbar">
               <div class="toolbar-group">
-                <span class="ctrl-label">Transposer</span>
-                <div class="stepper">
-                  <button type="button" id="transposeDown" title="-1 demi-ton">−</button>
-                  <span id="transposeVal">0</span>
-                  <button type="button" id="transposeUp" title="+1 demi-ton">+</button>
-                </div>
-              </div>
-
-              <div class="toolbar-group">
-                <span class="ctrl-label">Capo</span>
-                <div class="stepper">
-                  <button type="button" id="capoDown" title="Capo -1">−</button>
-                  <span id="capoVal">0</span>
-                  <button type="button" id="capoUp" title="Capo +1">+</button>
-                </div>
-              </div>
-
-              <div class="toolbar-group">
-                <span class="ctrl-label">BPM</span>
+                <button type="button" class="btn-play" id="playProgressionBtn">
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                  <span>Jouer le pattern</span>
+                </button>
                 <div class="bpm-control">
-                  <input type="range" id="bpmSlider" min="50" max="180" value="96" />
+                  <span class="ctrl-label">BPM</span>
+                  <input type="range" id="bpmSlider" min="50" max="180" value="96" aria-label="Tempo en BPM" />
                   <span class="mono-val" id="bpmVal">96</span>
                 </div>
               </div>
 
               <div class="toolbar-group">
-                <button type="button" class="btn-play" id="playProgressionBtn">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-                  <span>Jouer le pattern</span>
-                </button>
-                <button type="button" class="btn-ghost" id="metronomeToggle" title="Activer/désactiver le métronome">
-                  <span>Métronome</span>
-                </button>
+                <button type="button" class="btn-ghost btn-sm hidden" id="toggleKaraokeBtn">🎤 Karaoké Sync</button>
+                <button type="button" class="btn-ghost btn-sm" id="toggleSettingsBtn" aria-expanded="false">⚙️ Réglages &amp; Analyse ▾</button>
               </div>
             </div>
 
-            <!-- Musical Accuracy Verification Card (Tonal + Real Audio BPM) -->
-            <div class="card verification-card" id="musicVerifyCard">
-              <div class="verify-row">
+            <!-- Collapsible Advanced Settings & Tonal Verification Menu (hidden by default for a clean UI!) -->
+            <div class="card settings-drawer hidden" id="guitarSettingsDrawer">
+              <div class="settings-controls-row">
+                <div class="toolbar-group">
+                  <span class="ctrl-label">Transposer</span>
+                  <div class="stepper">
+                    <button type="button" id="transposeDown" title="-1 demi-ton" aria-label="Transposer -1">−</button>
+                    <span id="transposeVal">0</span>
+                    <button type="button" id="transposeUp" title="+1 demi-ton" aria-label="Transposer +1">+</button>
+                  </div>
+                </div>
+
+                <div class="toolbar-group">
+                  <span class="ctrl-label">Capo</span>
+                  <div class="stepper">
+                    <button type="button" id="capoDown" title="Capo -1" aria-label="Capo -1">−</button>
+                    <span id="capoVal">0</span>
+                    <button type="button" id="capoUp" title="Capo +1" aria-label="Capo +1">+</button>
+                  </div>
+                </div>
+
+                <button type="button" class="btn-ghost btn-sm" id="metronomeToggle" title="Activer/désactiver le métronome">
+                  <span>Métronome</span>
+                </button>
+              </div>
+
+              <div class="verify-row" id="musicVerifyCard">
                 <div class="verify-item">
                   <span class="verify-label">Analyse Tonalité (Tonal.js)</span>
                   <span class="verify-val" id="verifyKeyVal">Analyse harmonique...</span>

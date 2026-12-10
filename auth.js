@@ -5,6 +5,7 @@
  */
 
 import { firebaseConfig, isFirebaseConfigured } from './firebase-config.js';
+import { fetchYouTubeMusicTaste } from './youtube-music.js';
 
 // Clean up any legacy localStorage account vault from earlier static-only versions
 try {
@@ -77,6 +78,7 @@ async function readFirebaseUserDoc(fb, fbUser) {
         theme: data.theme === 'light' ? 'light' : 'dark',
       },
       favorites: Array.isArray(data.favorites) ? data.favorites : [],
+      ytMusic: data.ytMusic || null,
     };
   }
   const initial = {
@@ -84,12 +86,14 @@ async function readFirebaseUserDoc(fb, fbUser) {
     email: fbUser.email,
     theme: 'dark',
     favorites: [],
+    ytMusic: null,
     createdAt: Date.now(),
   };
   await fsMod.setDoc(ref, initial);
   return {
     user: { id: fbUser.uid, username: initial.username, email: initial.email, theme: initial.theme },
     favorites: [],
+    ytMusic: null,
   };
 }
 
@@ -180,16 +184,43 @@ export async function loginAccount({ identifier, password }) {
   }
 }
 
-export async function loginWithGoogle() {
+export async function loginWithGoogle({ includeYouTubeMusic = false } = {}) {
   try {
     const fb = await getFirebase();
     const provider = new fb.authMod.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
+    if (includeYouTubeMusic) {
+      provider.addScope('https://www.googleapis.com/auth/youtube.readonly');
+    }
     const cred = await fb.authMod.signInWithPopup(fb.auth, provider);
-    return await readFirebaseUserDoc(fb, cred.user);
+    const oauthCred = fb.authMod.GoogleAuthProvider.credentialFromResult(cred);
+    const accessToken = oauthCred?.accessToken || null;
+
+    const sessionData = await readFirebaseUserDoc(fb, cred.user);
+
+    if (includeYouTubeMusic && accessToken) {
+      const ytMusic = await fetchYouTubeMusicTaste(accessToken);
+      const ref = fb.fsMod.doc(fb.db, 'users', cred.user.uid);
+      await fb.fsMod.setDoc(ref, { ytMusic, updatedAt: Date.now() }, { merge: true });
+      sessionData.ytMusic = ytMusic;
+    }
+
+    return sessionData;
   } catch (err) {
     throw new Error(mapFirebaseError(err));
   }
+}
+
+export async function connectYouTubeMusic() {
+  return loginWithGoogle({ includeYouTubeMusic: true });
+}
+
+export async function disconnectYouTubeMusic() {
+  const fb = await getFirebase();
+  if (!fb.auth.currentUser) return { ytMusic: null };
+  const ref = fb.fsMod.doc(fb.db, 'users', fb.auth.currentUser.uid);
+  await fb.fsMod.setDoc(ref, { ytMusic: null, updatedAt: Date.now() }, { merge: true });
+  return { ytMusic: null };
 }
 
 export async function logoutAccount() {
