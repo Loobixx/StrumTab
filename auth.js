@@ -117,16 +117,43 @@ function sanitizeSongForStorage(song) {
   };
 }
 
+const FB_SESSION_HINT_KEY = 'strumtab_fb_hint';
+
+function setSessionHint(active) {
+  try {
+    if (active) localStorage.setItem(FB_SESSION_HINT_KEY, '1');
+    else localStorage.removeItem(FB_SESSION_HINT_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function hasStoredFirebaseHint() {
+  try {
+    return localStorage.getItem(FB_SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 // ==================== PUBLIC FIREBASE AUTH & FIRESTORE API ====================
-export async function fetchSession() {
+export async function fetchSession({ onlyIfHint = false } = {}) {
+  // Skip downloading the ~174 KiB Firebase SDK on initial load for guests who have never signed in
+  if (onlyIfHint && !hasStoredFirebaseHint()) {
+    return { user: null, favorites: [], ytMusic: null };
+  }
   try {
     const fb = await getFirebase();
     const fbUser = await waitForFirebaseUser(fb.auth, fb.authMod);
-    if (!fbUser) return { user: null, favorites: [] };
+    if (!fbUser) {
+      setSessionHint(false);
+      return { user: null, favorites: [], ytMusic: null };
+    }
+    setSessionHint(true);
     return await readFirebaseUserDoc(fb, fbUser);
   } catch (err) {
     console.warn('Firebase session check:', err?.message || err);
-    return { user: null, favorites: [] };
+    return { user: null, favorites: [], ytMusic: null };
   }
 }
 
@@ -158,11 +185,14 @@ export async function registerAccount({ username, email, password, theme = 'dark
       email: cleanEmail,
       theme: cleanTheme,
       favorites: [],
+      ytMusic: null,
       createdAt: Date.now(),
     });
+    setSessionHint(true);
     return {
       user: { id: cred.user.uid, username: cleanUsername, email: cleanEmail, theme: cleanTheme },
       favorites: [],
+      ytMusic: null,
     };
   } catch (err) {
     throw new Error(mapFirebaseError(err));
@@ -178,6 +208,7 @@ export async function loginAccount({ identifier, password }) {
   try {
     const fb = await getFirebase();
     const cred = await fb.authMod.signInWithEmailAndPassword(fb.auth, idClean, password);
+    setSessionHint(true);
     return await readFirebaseUserDoc(fb, cred.user);
   } catch (err) {
     throw new Error(mapFirebaseError(err));
@@ -193,6 +224,7 @@ export async function loginWithGoogle({ includeYouTubeMusic = false } = {}) {
       provider.addScope('https://www.googleapis.com/auth/youtube.readonly');
     }
     const cred = await fb.authMod.signInWithPopup(fb.auth, provider);
+    setSessionHint(true);
     const oauthCred = fb.authMod.GoogleAuthProvider.credentialFromResult(cred);
     const accessToken = oauthCred?.accessToken || null;
 
@@ -224,6 +256,7 @@ export async function disconnectYouTubeMusic() {
 }
 
 export async function logoutAccount() {
+  setSessionHint(false);
   const fb = await getFirebase();
   await fb.authMod.signOut(fb.auth);
   return { ok: true };

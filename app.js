@@ -2110,31 +2110,29 @@ async function init() {
   renderLabSandbox();
   bindEvents();
 
-  // Check active session (Firebase Auth + Firestore)
-  const session = await fetchSession();
-  if (session.user) {
-    state.user = session.user;
-    state.favorites = session.favorites || [];
-    state.ytMusic = session.ytMusic || null;
-    if (session.user.theme) applyTheme(session.user.theme);
-  } else {
-    state.user = null;
-    state.ytMusic = null;
-    state.favorites = loadGuestFavorites();
-  }
-
+  // 1. Render initial Home Page IMMEDIATELY (synchronous, 0ms delay -> eliminates CLS!)
+  state.favorites = loadGuestFavorites();
   updateAccountUI();
   renderResultsList();
   renderHomePage();
   setApiStatus('', 'API gratuites prêtes');
 
-  // Defer external APIs until after initial paint & LCP so first load is ultra-fast (0 blocking)
-  const deferLoad = () => ensureBackgroundApisLoaded();
-  if ('requestIdleCallback' in window) {
-    window.requestIdleCallback(deferLoad, { timeout: 2500 });
-  } else {
-    setTimeout(deferLoad, 1800);
+  // 2. Restore Firebase session ONLY if the user previously signed in (avoids downloading 174 KiB SDK for guests!)
+  const session = await fetchSession({ onlyIfHint: true });
+  if (session.user) {
+    state.user = session.user;
+    state.favorites = session.favorites || [];
+    state.ytMusic = session.ytMusic || null;
+    if (session.user.theme) applyTheme(session.user.theme);
+    updateAccountUI();
+    renderHomePage();
   }
+
+  // 3. Load background chord/song APIs on first user interaction (or after 4s idle) so initial page load stays ultra-fast
+  const triggerBg = () => ensureBackgroundApisLoaded();
+  window.addEventListener('pointerdown', triggerBg, { once: true, passive: true });
+  window.addEventListener('keydown', triggerBg, { once: true, passive: true });
+  setTimeout(triggerBg, 4500);
 }
 
 init();
