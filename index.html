@@ -97,6 +97,10 @@
                 <span id="menuYtMusicLabel">🎵 Connecter YouTube Music</span>
               </button>
 
+              <button type="button" class="dropdown-item" id="menuTunerBtn" role="menuitem">
+                <span>🎛️ Accordeur guitare (E A D G B e)</span>
+              </button>
+
               <button type="button" class="dropdown-item" id="themeToggleBtn" role="menuitem">
                 <span id="menuThemeLabel">☀️ Passer en thème clair</span>
               </button>
@@ -351,6 +355,10 @@
 
                 <button type="button" class="btn-ghost btn-sm" id="metronomeToggle" title="Activer/désactiver le métronome">
                   <span>Métronome</span>
+                </button>
+
+                <button type="button" class="btn-ghost btn-sm" id="printSheetBtn" title="Imprimer ou enregistrer en PDF la grille guitare">
+                  <span>🖨️ Imprimer / PDF</span>
                 </button>
               </div>
 
@@ -640,6 +648,60 @@
 
       <div class="auth-security-note">
         <span>🛡️ Comptes sécurisés par <code>Firebase Authentication</code> · Favoris &amp; thème synchronisés sur tous vos appareils via <code>Cloud Firestore</code>.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GUITAR TUNER MODAL ==================== -->
+  <div class="modal-backdrop hidden" id="tunerModal" role="dialog" aria-modal="true" aria-labelledby="tunerModalTitle">
+    <div class="modal-card tuner-modal-card">
+      <button type="button" class="modal-close" id="closeTunerModalBtn" aria-label="Fermer">&times;</button>
+
+      <div class="modal-header">
+        <div class="modal-lock-icon" aria-hidden="true">🎛️</div>
+        <h2 id="tunerModalTitle">Accordeur Guitare Standard</h2>
+        <p class="modal-sub">Clique sur une corde pour entendre sa note de référence (<span style="font-family:var(--font-mono)">E A D G B e</span> · 440 Hz).</p>
+      </div>
+
+      <div class="tuner-strings-grid" id="tunerStringsGrid">
+        <button type="button" class="tuner-string-btn" data-freq="82.41" data-note="E2">
+          <span class="tuner-note">E</span>
+          <span class="tuner-name">6e · Mi grave</span>
+          <span class="tuner-hz">82.4 Hz</span>
+        </button>
+        <button type="button" class="tuner-string-btn" data-freq="110.00" data-note="A2">
+          <span class="tuner-note">A</span>
+          <span class="tuner-name">5e · La</span>
+          <span class="tuner-hz">110.0 Hz</span>
+        </button>
+        <button type="button" class="tuner-string-btn" data-freq="146.83" data-note="D3">
+          <span class="tuner-note">D</span>
+          <span class="tuner-name">4e · Ré</span>
+          <span class="tuner-hz">146.8 Hz</span>
+        </button>
+        <button type="button" class="tuner-string-btn" data-freq="196.00" data-note="G3">
+          <span class="tuner-note">G</span>
+          <span class="tuner-name">3e · Sol</span>
+          <span class="tuner-hz">196.0 Hz</span>
+        </button>
+        <button type="button" class="tuner-string-btn" data-freq="246.94" data-note="B3">
+          <span class="tuner-note">B</span>
+          <span class="tuner-name">2e · Si</span>
+          <span class="tuner-hz">246.9 Hz</span>
+        </button>
+        <button type="button" class="tuner-string-btn" data-freq="329.63" data-note="E4">
+          <span class="tuner-note">e</span>
+          <span class="tuner-name">1re · Mi aigu</span>
+          <span class="tuner-hz">329.6 Hz</span>
+        </button>
+      </div>
+
+      <div class="tuner-actions">
+        <button type="button" class="btn-primary btn-sm" id="tunerPlayAllBtn">Tout jouer (E → e)</button>
+        <label class="scroll-toggle">
+          <input type="checkbox" id="tunerLoopToggle" />
+          <span>Répéter la corde en boucle</span>
+        </label>
       </div>
     </div>
   </div>

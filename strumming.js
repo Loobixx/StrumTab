@@ -244,15 +244,15 @@ export function formatPatternArrows(steps) {
  * frets array from chords-db is [E2, A2, D3, G3, B3, E4] (index 0 = low E, index 5 = high e)
  * Standard tab displays top-to-bottom: e (5), B (4), G (3), D (2), A (1), E (0).
  */
-export function generateAsciiTab(chordNames, pattern, getVoicingFn) {
+export function generateAsciiTab(chordNames, pattern, getVoicingFn, options = {}) {
   if (!chordNames.length) return [];
 
   const steps = pattern.steps;
   const isArp = Boolean(pattern.isArpeggio);
   const arpOrder = pattern.arpeggioOrder || [0, 2, 3, 4, 5, 4, 3, 2];
 
-  // Group into lines of 4 measures (or 2 if 16 steps)
-  const measuresPerRow = steps.length > 10 ? 2 : 4;
+  // Group into lines of 4 measures (2 if 16 steps, or 1 on narrow mobile screens!)
+  const measuresPerRow = options.measuresPerRow || (steps.length > 10 ? 2 : 4);
   const rows = [];
 
   for (let i = 0; i < chordNames.length; i += measuresPerRow) {

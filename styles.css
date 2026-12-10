@@ -2176,6 +2176,146 @@ select:focus { border-color: var(--accent); }
   box-shadow: 0 12px 32px rgba(0,0,0,0.35);
 }
 
+/* ==================== GUITAR TUNER MODAL ==================== */
+.tuner-modal-card {
+  max-width: 470px;
+}
+
+.tuner-strings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.tuner-string-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 13px 8px;
+  border-radius: 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.14s, background-color 0.14s, transform 0.12s;
+}
+
+.tuner-string-btn:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.tuner-string-btn.ringing {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+.tuner-note {
+  font-family: var(--font-mono);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--accent-hover);
+  line-height: 1.1;
+}
+
+.tuner-name {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tuner-hz {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.tuner-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* ==================== PRINT / PDF EXPORT ==================== */
+@media print {
+  body, html {
+    background: #ffffff !important;
+    color: #111827 !important;
+    background-image: none !important;
+  }
+
+  .topbar,
+  .footer,
+  .search-hero,
+  .results-column,
+  .guitar-toolbar,
+  .settings-drawer,
+  .teleprompter-box,
+  .sheet-toolbar,
+  .song-actions,
+  .song-audio-preview,
+  .chord-pos-nav,
+  .modal-backdrop,
+  .toast,
+  .pattern-select-wrap {
+    display: none !important;
+  }
+
+  .main-content {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .songs-workspace {
+    display: block !important;
+  }
+
+  .card,
+  .song-header-card,
+  .tab-measure-group,
+  .lyrics-sheet,
+  .chord-card {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .song-meta h2,
+  .lyric-text,
+  .tab-pre,
+  .card-head h3 {
+    color: #111827 !important;
+  }
+
+  .tab-chord-line,
+  .chord-card-title,
+  .inline-chord {
+    color: #9a3412 !important;
+    background: #fef3c7 !important;
+  }
+
+  :root,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --chord-nut: #111827;
+    --chord-fret: #cbd5e1;
+    --chord-string: #64748b;
+    --chord-open: #334155;
+    --chord-dot-text: #ffffff;
+    --accent: #b45309;
+  }
+}
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1120px) {
   .api-status { display: none; }

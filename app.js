@@ -806,7 +806,13 @@ function renderResultsList() {
   els.resultsList.querySelectorAll('.result-item').forEach((btn) => {
     btn.addEventListener('click', () => {
       const song = state.results.find((s) => s.id === btn.dataset.songId);
-      if (song) selectSong(song);
+      if (song) {
+        selectSong(song);
+        // Auto-scroll smoothly to the song viewer on mobile/tablet stacked layouts
+        if (window.innerWidth <= 1024) {
+          $('songViewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
     });
   });
 }
@@ -1029,7 +1035,8 @@ function renderSongDetails() {
   attachChordCardListeners(els.songChordDiagrams);
 
   els.tabStyleHint.textContent = `${state.activePattern.name} (${state.activePattern.timeSig})`;
-  const tabRows = generateAsciiTab(transposedProgression, state.activePattern, getPreferredVoicing);
+  const mobileTabOpts = window.innerWidth <= 680 ? { measuresPerRow: 1 } : {};
+  const tabRows = generateAsciiTab(transposedProgression, state.activePattern, getPreferredVoicing, mobileTabOpts);
   els.asciiTabBlocks.innerHTML = tabRows
     .map(
       (r) => `
@@ -1459,7 +1466,8 @@ function renderLabSandbox() {
     renderLabSandbox();
   });
 
-  const rows = generateAsciiTab(state.labChords, state.labPattern, getPreferredVoicing);
+  const mobileLabOpts = window.innerWidth <= 680 ? { measuresPerRow: 1 } : {};
+  const rows = generateAsciiTab(state.labChords, state.labPattern, getPreferredVoicing, mobileLabOpts);
   els.labTabPreview.innerHTML = rows
     .map(
       (r) => `<pre class="tab-pre"><span class="tab-chord-line">${escapeHtml(r.chordHeader)}</span>
@@ -1870,6 +1878,108 @@ function bindEvents() {
     if (e.key === 'Escape') {
       closeAccountDropdown();
       if (!els.authModal.classList.contains('hidden')) closeAuthModal();
+      if (!$('tunerModal')?.classList.contains('hidden')) closeTunerModal();
+      return;
+    }
+
+    // Hands-free keyboard shortcuts (ignored when typing in inputs/selects)
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    if (!els.authModal.classList.contains('hidden') || !$('tunerModal')?.classList.contains('hidden')) return;
+
+    if (e.code === 'Space') {
+      if (state.activeTab === 'songs' && state.currentSong) {
+        e.preventDefault();
+        if (!els.teleprompterBox.classList.contains('hidden')) {
+          if (state.lrc.playing) stopLrcPlayback();
+          else startLrcPlayback();
+        } else {
+          toggleSongPlayback();
+        }
+      } else if (state.activeTab === 'strumming') {
+        e.preventDefault();
+        if (state.playingTarget === 'lab') stopPlayback();
+        else startLabPlayback();
+      }
+    } else if (e.code === 'ArrowRight' && state.activeTab === 'songs' && !els.teleprompterBox.classList.contains('hidden')) {
+      e.preventDefault();
+      seekLrcTo(state.lrc.currentTime + 5);
+    } else if (e.code === 'ArrowLeft' && state.activeTab === 'songs' && !els.teleprompterBox.classList.contains('hidden')) {
+      e.preventDefault();
+      seekLrcTo(state.lrc.currentTime - 5);
+    }
+  });
+
+  // Discreet 6-String Guitar Tuner Modal (in Menu)
+  let tunerLoopTimer = null;
+  function stopTunerLoop() {
+    if (tunerLoopTimer) {
+      clearInterval(tunerLoopTimer);
+      tunerLoopTimer = null;
+    }
+    document.querySelectorAll('.tuner-string-btn.ringing').forEach((b) => b.classList.remove('ringing'));
+  }
+  function closeTunerModal() {
+    stopTunerLoop();
+    $('tunerModal')?.classList.add('hidden');
+  }
+  function ringTunerString(btn) {
+    const freq = Number(btn.dataset.freq);
+    if (!freq) return;
+    stopTunerLoop();
+    const ctx = guitarAudio.ensureContext();
+    guitarAudio.pluckString(freq, ctx.currentTime + 0.01, 0.85, 3.0);
+    btn.classList.add('ringing');
+    if ($('tunerLoopToggle')?.checked) {
+      tunerLoopTimer = window.setInterval(() => {
+        const c = guitarAudio.ensureContext();
+        guitarAudio.pluckString(freq, c.currentTime + 0.01, 0.85, 2.4);
+      }, 2200);
+    } else {
+      setTimeout(() => btn.classList.remove('ringing'), 1400);
+    }
+  }
+  $('menuTunerBtn')?.addEventListener('click', () => {
+    closeAccountDropdown();
+    $('tunerModal')?.classList.remove('hidden');
+  });
+  $('closeTunerModalBtn')?.addEventListener('click', closeTunerModal);
+  $('tunerModal')?.addEventListener('click', (e) => {
+    if (e.target === $('tunerModal')) closeTunerModal();
+  });
+  $('tunerLoopToggle')?.addEventListener('change', () => {
+    if (!$('tunerLoopToggle').checked) stopTunerLoop();
+  });
+  document.querySelectorAll('.tuner-string-btn').forEach((btn) => {
+    btn.addEventListener('click', () => ringTunerString(btn));
+  });
+  $('tunerPlayAllBtn')?.addEventListener('click', () => {
+    stopTunerLoop();
+    const btns = Array.from(document.querySelectorAll('.tuner-string-btn'));
+    const ctx = guitarAudio.ensureContext();
+    btns.forEach((btn, idx) => {
+      const freq = Number(btn.dataset.freq);
+      guitarAudio.pluckString(freq, ctx.currentTime + 0.02 + idx * 0.55, 0.82, 2.4);
+      setTimeout(() => {
+        btn.classList.add('ringing');
+        setTimeout(() => btn.classList.remove('ringing'), 520);
+      }, idx * 550);
+    });
+  });
+
+  // Print / PDF Export button inside Settings Drawer
+  $('printSheetBtn')?.addEventListener('click', () => {
+    window.print();
+  });
+
+  // Re-adapt 6-string ASCII tab bar width when crossing mobile breakpoint
+  let lastWasMobile = window.innerWidth <= 680;
+  window.addEventListener('resize', () => {
+    const nowMobile = window.innerWidth <= 680;
+    if (nowMobile !== lastWasMobile) {
+      lastWasMobile = nowMobile;
+      if (state.currentSong) renderSongDetails();
+      if (state.activeTab === 'strumming') renderLabSandbox();
     }
   });
   document.querySelectorAll('.auth-tab').forEach((btn) => {
