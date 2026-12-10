@@ -1574,6 +1574,11 @@ function initChordDictionaryControls() {
 
   els.chordSearchFilter.addEventListener('input', () => {
     state.dictQuery = els.chordSearchFilter.value.trim().toLowerCase();
+    // Auto-reset restrictive suffix filter when user types a specific search query
+    if (state.dictQuery && state.dictSuffix !== 'all') {
+      state.dictSuffix = 'all';
+      els.chordSuffixSelect.value = 'all';
+    }
     renderChordDictionary();
   });
 }
@@ -1617,7 +1622,21 @@ function renderChordDictionary() {
   }
 
   els.chordExplorerGrid.innerHTML =
-    cards.join('') || `<div class="empty-state">Aucun accord ne correspond à ce filtre.</div>`;
+    cards.join('') ||
+    `<div class="empty-state">
+      <p>Aucun accord ne correspond à ce filtre.</p>
+      <button type="button" class="btn-ghost btn-sm" id="resetChordFiltersBtn" style="margin-top:10px">Réinitialiser les filtres</button>
+    </div>`;
+  const resetBtn = $('resetChordFiltersBtn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      state.dictSuffix = 'all';
+      state.dictQuery = '';
+      els.chordSuffixSelect.value = 'all';
+      els.chordSearchFilter.value = '';
+      renderChordDictionary();
+    });
+  }
   attachChordCardListeners(els.chordExplorerGrid);
 }
 
@@ -1684,7 +1703,16 @@ async function toggleFavoriteForSong(song, customSettings = null) {
 
 function renderFavorites() {
   if (!state.favorites.length) {
-    els.favoritesGrid.innerHTML = `<div class="empty-state">Tu n'as pas encore de morceau favori.<br/>Clique sur ♥ sur n'importe quel morceau pour le sauvegarder et personnaliser ta page d'accueil.</div>`;
+    els.favoritesGrid.innerHTML = `
+      <div class="empty-state">
+        <p style="margin:0 0 14px">Tu n'as pas encore de morceau favori.<br/>Clique sur ♥ sur n'importe quel morceau pour le sauvegarder et personnaliser ta page d'accueil.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="btn-primary btn-sm" id="emptyFavExploreBtn">Explorer les morceaux</button>
+          ${!state.user ? `<button type="button" class="btn-ghost btn-sm" id="emptyFavAuthBtn">Se connecter / Créer un compte</button>` : ''}
+        </div>
+      </div>`;
+    $('emptyFavExploreBtn')?.addEventListener('click', () => switchTab('songs'));
+    $('emptyFavAuthBtn')?.addEventListener('click', () => openAuthModal('login'));
     return;
   }
 
@@ -1861,6 +1889,11 @@ function bindEvents() {
   els.toggleKaraokeBtn.addEventListener('click', () => {
     const isHidden = els.teleprompterBox.classList.toggle('hidden');
     els.toggleKaraokeBtn.classList.toggle('active', !isHidden);
+  });
+  $('closeKaraokeBtn')?.addEventListener('click', () => {
+    stopLrcPlayback();
+    els.teleprompterBox.classList.add('hidden');
+    els.toggleKaraokeBtn.classList.remove('active');
   });
 
   // Search form

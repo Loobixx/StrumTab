@@ -62,7 +62,7 @@
             <span>Morceaux</span>
           </button>
           <button class="nav-btn" data-tab="strumming" type="button" aria-label="Rythmes et Strumming Lab">
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             <span>Rythmes</span>
           </button>
           <button class="nav-btn" data-tab="chords" type="button" aria-label="Dictionnaire d'accords">
@@ -323,7 +323,7 @@
 
               <div class="toolbar-group">
                 <button type="button" class="btn-ghost btn-sm hidden" id="toggleKaraokeBtn">🎤 Karaoké Sync</button>
-                <button type="button" class="btn-ghost btn-sm" id="toggleSettingsBtn" aria-expanded="false">⚙️ Réglages &amp; Analyse ▾</button>
+                <button type="button" class="btn-ghost btn-sm" id="toggleSettingsBtn" aria-expanded="false">⚙️ Réglages &amp; Analyse <span class="caret-arrow" aria-hidden="true">▾</span></button>
               </div>
             </div>
 
@@ -447,6 +447,7 @@
                       <option value="1" selected>1× (Normal)</option>
                       <option value="1.15">1.15× (Rapide)</option>
                     </select>
+                    <button type="button" class="btn-ghost btn-xs" id="closeKaraokeBtn" title="Fermer le mode Karaoké" aria-label="Fermer le mode Karaoké">✕ Fermer</button>
                   </div>
                 </div>
 
@@ -477,7 +478,7 @@
               <!-- 6-String ASCII Tablature -->
               <div class="tab-section" id="asciiTabContainer">
                 <div class="section-mini-title">
-                  <span>Tablature guitare (accordage standard E A D G B e)</span>
+                  <span>Tablature guitare (accordage standard <span style="text-transform:none">E A D G B e</span>)</span>
                   <span class="muted" id="tabStyleHint">Basée sur le strumming pattern actif</span>
                 </div>
                 <div class="tab-blocks" id="asciiTabBlocks"></div>
@@ -569,8 +570,8 @@
 
     <footer class="footer">
       <div class="footer-inner">
-        <span>StrumTab — 100 % statique &amp; prêt pour GitHub Pages · Fusion multi-API gratuites (Hugging Face, LRCLIB, Lyrics.ovh, chords-db, iTunes).</span>
-        <span>Comptes sécurisés Web Crypto (PBKDF2) · Audio guitare &amp; BPM réel via Web Audio API.</span>
+        <span>StrumTab — 100 % statique &amp; GitHub Pages · Fusion multi-API gratuites (Hugging Face, LRCLIB, Lyrics.ovh, chords-db, iTunes).</span>
+        <span>Comptes sécurisés Firebase Auth + Firestore · Audio guitare &amp; BPM réel via Web Audio API.</span>
       </div>
     </footer>
   </div>

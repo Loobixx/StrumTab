@@ -584,37 +584,48 @@ function slugify(str) {
 }
 
 // ==================== INDIVIDUAL FREE API CLIENTS ====================
-export async function fetchHfBrowseBatch(offset = null, length = 18) {
-  const chosenOffset =
+export async function fetchHfBrowseBatch(offset = null, length = 16) {
+  // When exploring randomly (offset === null), sample 4 distinct slices across the 135k dataset
+  // so the user gets diverse artists instead of 18 tracks by a single artist!
+  const offsets =
     offset !== null
-      ? offset
-      : Math.floor(Math.random() * Math.max(1, HF_TOTAL_ROWS - length));
+      ? [{ off: offset, len: length }]
+      : Array.from({ length: 4 }, () => ({
+          off: Math.floor(Math.random() * Math.max(1, HF_TOTAL_ROWS - 6)),
+          len: 5,
+        }));
 
-  const url = `${HF_BASE}/rows?dataset=${encodeURIComponent(
-    HF_DATASET
-  )}&config=default&split=train&offset=${chosenOffset}&length=${length}`;
-
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 9000);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const songs = (data.rows || [])
-      .map((item) => normalizeHfSong(item.row, item.row_idx))
-      .filter((s) => s.chords.length > 0);
-
-    const existingIds = new Set(hfLoadedSongsCache.map((x) => x.id));
-    for (const s of songs) {
-      if (!existingIds.has(s.id)) {
-        hfLoadedSongsCache.push(s);
-        existingIds.add(s.id);
+  const batches = await Promise.all(
+    offsets.map(async ({ off, len }) => {
+      const url = `${HF_BASE}/rows?dataset=${encodeURIComponent(
+        HF_DATASET
+      )}&config=default&split=train&offset=${off}&length=${len}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return [];
+        const data = await res.json();
+        return (data.rows || [])
+          .map((item) => normalizeHfSong(item.row, item.row_idx))
+          .filter((s) => s.chords.length > 0);
+      } catch {
+        return [];
+      } finally {
+        clearTimeout(timer);
       }
+    })
+  );
+
+  const songs = batches.flat();
+  const existingIds = new Set(hfLoadedSongsCache.map((x) => x.id));
+  for (const s of songs) {
+    if (!existingIds.has(s.id)) {
+      hfLoadedSongsCache.push(s);
+      existingIds.add(s.id);
     }
-    return mergeAndDeduplicateSongs(songs);
-  } finally {
-    clearTimeout(timer);
   }
+  return mergeAndDeduplicateSongs(songs);
 }
 
 async function searchHfFullText(query, length = 15) {
