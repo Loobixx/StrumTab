@@ -897,9 +897,16 @@ async function selectSong(song) {
   }
   if (itunes.previewUrl) {
     els.itunesAudio.src = itunes.previewUrl;
+    const prevLbl = els.itunesPreviewWrap.querySelector('.preview-label');
+    if (prevLbl) prevLbl.textContent = `Extrait ${itunes.previewSource || 'audio'} (30s) :`;
     els.itunesPreviewWrap.classList.remove('hidden');
+  }
 
-    // Measure REAL BPM directly from official iTunes 30-second audio preview (CORS: *)
+  // Prefer official Deezer BPM if available; otherwise measure real BPM on iTunes audio preview
+  if (itunes.deezerBpm) {
+    state.detectedAudioBpm = itunes.deezerBpm;
+    runTonalVerification(enrichedSong, itunes.deezerBpm);
+  } else if (itunes.previewUrl && itunes.previewSource === 'iTunes') {
     els.verifyBpmVal.textContent = 'Mesure du tempo sur l’audio officiel...';
     const measured = await guitarAudio.detectBpmFromPreview(itunes.previewUrl);
     if (state.currentSong?.id !== targetId) return;

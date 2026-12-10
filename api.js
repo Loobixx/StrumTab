@@ -23,7 +23,126 @@ const HF_BASE = 'https://datasets-server.huggingface.co';
 
 let hfLoadedSongsCache = [];
 const itunesCache = new Map();
+const deezerCache = new Map();
+const musicBrainzCache = new Map();
 const lyricsCache = new Map();
+
+/**
+ * Browser-safe JSONP helper (used for Deezer's official `output=jsonp` public API on GitHub Pages)
+ * Automatically falls back to normal `fetch()` when running in Node.js tests.
+ */
+function fetchJsonp(url, timeoutMs = 5000) {
+  if (typeof document === 'undefined') {
+    const cleanUrl = url.replace(/[&?]output=jsonp/, '').replace(/[&?]callback=[^&]+/, '');
+    return fetch(cleanUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  }
+  return new Promise((resolve) => {
+    const cbName = `__st_jsonp_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
+    const script = document.createElement('script');
+    let settled = false;
+
+    const cleanup = () => {
+      if (script.parentNode) script.parentNode.removeChild(script);
+      try {
+        delete window[cbName];
+      } catch {
+        window[cbName] = undefined;
+      }
+    };
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(null);
+    }, timeoutMs);
+
+    window[cbName] = (data) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      resolve(data);
+    };
+
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      resolve(null);
+    };
+
+    const sep = url.includes('?') ? '&' : '?';
+    script.src = `${url}${sep}output=jsonp&callback=${cbName}`;
+    document.head.appendChild(script);
+  });
+}
+
+/**
+ * Fetch official track BPM, HD cover, release year, and 30s MP3 preview from Deezer Public API (free, no key)
+ */
+export async function fetchDeezerMetadata(title, artist) {
+  const primaryArtist = String(artist || '').split('/')[0].trim();
+  const key = `${primaryArtist}::${title}`.toLowerCase();
+  if (deezerCache.has(key)) return deezerCache.get(key);
+
+  const q = `${primaryArtist} ${title}`.trim();
+  try {
+    const searchData = await fetchJsonp(
+      `https://api.deezer.com/search?q=${encodeURIComponent(q)}&limit=1`,
+      4500
+    );
+    const hit = searchData?.data?.[0];
+    if (!hit?.id) {
+      deezerCache.set(key, null);
+      return null;
+    }
+
+    // Fetch full track details to get official Deezer BPM & release date
+    const track = await fetchJsonp(`https://api.deezer.com/track/${hit.id}`, 4500);
+    const meta = {
+      id: hit.id,
+      title: track?.title || hit.title || title,
+      artist: track?.artist?.name || hit.artist?.name || artist,
+      bpm: track?.bpm && track.bpm >= 45 && track.bpm <= 220 ? Math.round(track.bpm) : null,
+      artwork: track?.album?.cover_medium || hit.album?.cover_medium || '',
+      previewUrl: track?.preview || hit.preview || '',
+      year: track?.release_date ? String(track.release_date).slice(0, 4) : '',
+      duration: track?.duration || hit.duration || null,
+    };
+    deezerCache.set(key, meta);
+    return meta;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetch community genre/style tags from MusicBrainz API (free, CORS=*) as genre enrichment
+ */
+export async function fetchMusicBrainzGenre(title, artist) {
+  const primaryArtist = String(artist || '').split('/')[0].trim();
+  const key = `${primaryArtist}::${title}`.toLowerCase();
+  if (musicBrainzCache.has(key)) return musicBrainzCache.get(key);
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3500);
+    const query = `recording:"${title}" AND artist:"${primaryArtist}"`;
+    const url = `https://musicbrainz.org/ws/2/recording?query=${encodeURIComponent(query)}&fmt=json&limit=1`;
+    const res = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const tags = data.recordings?.[0]?.tags || [];
+    const topTag = tags.sort((a, b) => (b.count || 0) - (a.count || 0))[0]?.name || null;
+    musicBrainzCache.set(key, topTag);
+    return topTag;
+  } catch {
+    return null;
+  }
+}
 
 // ==================== NORMALIZATION & FUSION HELPERS ====================
 function normalizeKeyText(str) {
@@ -799,18 +918,19 @@ async function fetchChordonomiconProgression(genreHint = '') {
  *   - Missing chords -> fetched from Chordonomicon API
  */
 export async function enrichSongFromAllApis(song) {
-  if (!song) return { song, itunes: null, fusionNotes: [] };
+  if (!song) return { song, itunes: null, deezer: null, fusionNotes: [] };
 
   const fp = getSongFingerprint(song);
-  // Always check LRCLIB if the song doesn't yet have synchronized timestamps (or lacks lyrics)!
   const needsSyncedOrLyrics = !song.hasSyncedLyrics && (!song.enrichedLyrics || countRealLyricLines(song.lines) < 16);
   const needsChords = !(song.chords?.length >= 2);
 
-  // Query iTunes + LRCLIB/Lyrics.ovh + (optional) Chordonomicon in parallel
-  const [itunes, lyricsHit, fallbackChords] = await Promise.all([
+  // Query iTunes + Deezer (JSONP) + LRCLIB/Lyrics.ovh + (optional) Chordonomicon & MusicBrainz in parallel
+  const [itunes, deezer, lyricsHit, fallbackChords, mbGenre] = await Promise.all([
     fetchItunesMetadata(song.title, song.artist),
+    fetchDeezerMetadata(song.title, song.artist),
     needsSyncedOrLyrics ? fetchBestLyrics(song.title, song.artist, fp) : Promise.resolve(null),
     needsChords ? fetchChordonomiconProgression(song.genre || '') : Promise.resolve(null),
+    !song.genre ? fetchMusicBrainzGenre(song.title, song.artist) : Promise.resolve(null),
   ]);
 
   let enriched = {
@@ -831,7 +951,7 @@ export async function enrichSongFromAllApis(song) {
     const { song: syncedSong, syncedCount } = mergeSyncedLyricsChronologically(
       enriched,
       lyricsHit.syncedLyrics,
-      lyricsHit.duration,
+      lyricsHit.duration || deezer?.duration,
       lyricsHit.source
     );
     if (syncedCount > 0) {
@@ -851,7 +971,27 @@ export async function enrichSongFromAllApis(song) {
     enriched.sources = Array.from(new Set([...enriched.sources, 'iTunes API']));
   }
 
-  return { song: enriched, itunes, fusionNotes };
+  if (deezer) {
+    enriched.sources = Array.from(new Set([...enriched.sources, deezer.bpm ? `Deezer API (${deezer.bpm} BPM)` : 'Deezer API']));
+    if (deezer.bpm) enriched.deezerBpm = deezer.bpm;
+  }
+
+  if (mbGenre && !enriched.genre) {
+    enriched.genre = mbGenre;
+    enriched.sources = Array.from(new Set([...enriched.sources, 'MusicBrainz API']));
+  }
+
+  // Unified media object (merges iTunes + Deezer so artwork & 30s preview are almost always available!)
+  const mergedMedia = {
+    artwork: itunes?.artwork || deezer?.artwork || '',
+    genre: itunes?.genre || mbGenre || enriched.genre || '',
+    year: itunes?.year || deezer?.year || '',
+    previewUrl: itunes?.previewUrl || deezer?.previewUrl || '',
+    previewSource: itunes?.previewUrl ? 'iTunes' : deezer?.previewUrl ? 'Deezer' : '',
+    deezerBpm: deezer?.bpm || null,
+  };
+
+  return { song: enriched, itunes: mergedMedia, deezer, fusionNotes };
 }
 
 async function fetchBestLyrics(title, artist, cacheKey) {
