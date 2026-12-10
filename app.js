@@ -623,7 +623,7 @@ function renderHomePage() {
               <div class="home-card-artist">${escapeHtml(t.artist)}</div>
             </div>
           </div>
-          <span class="match-reason">🎵 ${escapeHtml(t.source || 'YouTube Music')}</span>
+          <span class="match-reason">✓ ${escapeHtml(t.apiSource || 'API Guitare')} · ${escapeHtml(t.source || 'YouTube Music')}</span>
           <div class="home-card-footer">
             <button type="button" class="btn-primary btn-sm yt-play-guitar" data-yt-idx="${idx}">Trouver les accords</button>
           </div>
